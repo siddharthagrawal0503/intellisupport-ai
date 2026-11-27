@@ -1,6 +1,18 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
-app = FastAPI(title="IntelliSupport AI API")
+from . import models  # noqa: F401  - makes sure the tables are registered
+from .database import Base, engine
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(bind=engine)  # creates any tables that don't exist yet
+    yield
+
+
+app = FastAPI(title="IntelliSupport AI API", lifespan=lifespan)
 
 
 @app.get("/api/health")
