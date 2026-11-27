@@ -135,3 +135,27 @@ class ConversationDetail(BaseModel):
     id: int
     title: str
     messages: list[ChatMessageOut]
+
+class DemoMetrics(BaseModel):
+    is_demo: bool = True
+    deliveries_completed: int
+    total_earnings: float
+    currency: str = "USD"
+    note: str
+
+
+class ActivityItem(BaseModel):
+    type: Literal["ticket_created", "ticket_updated", "conversation", "account"]
+    title: str
+    description: str
+    created_at: datetime
+
+
+class DashboardResponse(BaseModel):
+    driver: DriverOut
+    open_tickets: int
+    total_tickets: int
+    total_conversations: int
+    demo_metrics: DemoMetrics
+    recent_tickets: list[TicketOut]
+    recent_activity: list[ActivityItem]
