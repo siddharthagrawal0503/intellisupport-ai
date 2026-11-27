@@ -1,5 +1,5 @@
 from contextlib import asynccontextmanager
-
+from .routers import auth
 from fastapi import FastAPI
 
 from . import models  # noqa: F401  - makes sure the tables are registered
@@ -13,7 +13,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="IntelliSupport AI API", lifespan=lifespan)
-
+app.include_router(auth.router)
 
 @app.get("/api/health")
 def health():
