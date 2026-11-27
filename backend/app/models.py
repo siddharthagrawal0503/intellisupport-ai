@@ -20,3 +20,6 @@ class Driver(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(20), default="active")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    @property
+    def driver_code(self) -> str:
+        return f"DRV-{self.id:06d}"
