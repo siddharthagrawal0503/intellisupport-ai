@@ -1,31 +1,32 @@
-import { useState } from "react";
-import { loginDriver } from "./services/authService";
-import { fetchDashboard } from "./services/dashboardService";
-import { saveToken } from "./services/tokenStorage";
+import { Navigate, Route, Routes } from "react-router-dom";
+import ProtectedRoute from "./components/ProtectedRoute";
+import { useAuth } from "./hooks/useAuth";
 
-function App() {
-  const [result, setResult] = useState("Not run yet");
-
-  async function runTest(password) {
-    setResult("Running...");
-    try {
-      const login = await loginDriver({ email: "sam@example.com", password, rememberMe: false });
-      saveToken(login.access_token, false);
-      const dash = await fetchDashboard();
-      setResult(`✅ Logged in as ${login.driver.full_name}. Open tickets: ${dash.open_tickets}, conversations: ${dash.total_conversations}`);
-    } catch (err) {
-      setResult(`❌ ${err.status}: ${err.message}`);
-    }
-  }
-
+function TempPage({ title }) {
+  const { driver, logout } = useAuth();
   return (
-    <div style={{ padding: 40, display: "grid", gap: 12, maxWidth: 520 }}>
-      <h1>API layer test</h1>
-      <button onClick={() => runTest("Passw0rd")}>Test correct password</button>
-      <button onClick={() => runTest("wrong")}>Test wrong password</button>
-      <p>{result}</p>
+    <div style={{ padding: 40 }}>
+      <h1>{title}</h1>
+      {driver && (
+        <p style={{ marginTop: 8 }}>
+          Signed in as {driver.full_name} · <button onClick={logout}>Log out</button>
+        </p>
+      )}
     </div>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<TempPage title="Login page (coming next)" />} />
+      <Route path="/register" element={<TempPage title="Register page (coming next)" />} />
+
+      <Route element={<ProtectedRoute />}>
+        <Route path="/dashboard" element={<TempPage title="Dashboard" />} />
+      </Route>
+
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+    </Routes>
+  );
+}
