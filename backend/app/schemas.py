@@ -94,3 +94,44 @@ class TicketOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     events: list[TicketEventOut]
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+    conversation_id: int | None = None
+
+    @field_validator("message")
+    @classmethod
+    def not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Message cannot be empty")
+        return value
+
+
+class ChatMessageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    role: str
+    content: str
+    created_at: datetime
+
+
+class ChatResponse(BaseModel):
+    conversation_id: int
+    title: str
+    user_message: ChatMessageOut
+    assistant_message: ChatMessageOut
+
+
+class ConversationSummary(BaseModel):
+    id: int
+    title: str
+    updated_at: datetime
+    last_message: str | None
+
+
+class ConversationDetail(BaseModel):
+    id: int
+    title: str
+    messages: list[ChatMessageOut]
