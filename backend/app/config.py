@@ -1,0 +1,12 @@
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BACKEND_DIR / ".env")
+
+JWT_SECRET = os.getenv("JWT_SECRET", "dev-only-insecure-secret")
+JWT_ALGORITHM = "HS256"
+TOKEN_TTL_MINUTES = 60 * 12           # normal login lasts 12 hours
+REMEMBER_ME_TTL_MINUTES = 60 * 24 * 7  # "Remember me" lasts 7 days
