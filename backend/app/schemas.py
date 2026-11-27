@@ -1,4 +1,5 @@
 import re
+from typing import Literal
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
@@ -57,3 +58,39 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     expires_in: int
     driver: DriverOut
+
+TicketCategory = Literal["payment", "delivery", "account", "technical", "other"]
+TicketStatus = Literal["open", "in_progress", "resolved", "closed"]
+
+
+class TicketCreate(BaseModel):
+    subject: str = Field(min_length=4, max_length=160)
+    category: TicketCategory
+    description: str = Field(min_length=10, max_length=4000)
+
+
+class TicketStatusUpdate(BaseModel):
+    status: TicketStatus
+
+
+class TicketEventOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    event_type: str
+    message: str
+    created_at: datetime
+
+
+class TicketOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    ticket_code: str
+    subject: str
+    category: str
+    description: str
+    status: str
+    created_at: datetime
+    updated_at: datetime
+    events: list[TicketEventOut]
