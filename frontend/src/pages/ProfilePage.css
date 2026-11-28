@@ -1,0 +1,113 @@
+.profile-page {
+  display: grid;
+  gap: 18px;
+  max-width: 760px;
+}
+
+.profile-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.profile-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.profile-hero h2 {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.profile-hero p {
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.profile-list {
+  margin: 0;
+}
+
+.profile-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+
+.profile-row:first-child {
+  border-top: 0;
+}
+
+.profile-row dt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+}
+
+.profile-row dd {
+  margin: 0;
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.status-pill.ok {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.status-pill.bad {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.profile-note {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: var(--bg);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+}
+
+.profile-logout {
+  justify-self: start;
+}
+
+@media (max-width: 520px) {
+  .profile-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .profile-row dd {
+    text-align: left;
+  }
+
+  .profile-logout {
+    justify-self: stretch;
+  }
+}
