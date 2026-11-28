@@ -4,6 +4,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import ChatPage from "./pages/ChatPage";
+import TicketsPage from "./pages/TicketsPage";
 import DashboardPage from "./pages/DashboardPage";
 
 function ComingSoon({ name }) {
@@ -20,7 +21,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/chat" element={<ChatPage />} />
-          <Route path="/tickets" element={<ComingSoon name="My Tickets" />} />
+          <Route path="/tickets" element={<TicketsPage />} />
           <Route path="/profile" element={<ComingSoon name="My Profile" />} />
         </Route>
       </Route>
