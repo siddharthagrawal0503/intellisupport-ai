@@ -1,21 +1,11 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import AppLayout from "./components/layout/AppLayout";
+import ProtectedRoute from "./components/ProtectedRoute";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
-import { Navigate, Route, Routes } from "react-router-dom";
-import ProtectedRoute from "./components/ProtectedRoute";
-import { useAuth } from "./hooks/useAuth";
 
-function TempPage({ title }) {
-  const { driver, logout } = useAuth();
-  return (
-    <div style={{ padding: 40 }}>
-      <h1>{title}</h1>
-      {driver && (
-        <p style={{ marginTop: 8 }}>
-          Signed in as {driver.full_name} · <button onClick={logout}>Log out</button>
-        </p>
-      )}
-    </div>
-  );
+function ComingSoon({ name }) {
+  return <p style={{ color: "var(--text-muted)" }}>{name} page — built in the next step.</p>;
 }
 
 export default function App() {
@@ -25,7 +15,12 @@ export default function App() {
       <Route path="/register" element={<RegisterPage />} />
 
       <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<TempPage title="Dashboard" />} />
+        <Route element={<AppLayout />}>
+          <Route path="/dashboard" element={<ComingSoon name="Dashboard" />} />
+          <Route path="/chat" element={<ComingSoon name="AI Support" />} />
+          <Route path="/tickets" element={<ComingSoon name="My Tickets" />} />
+          <Route path="/profile" element={<ComingSoon name="My Profile" />} />
+        </Route>
       </Route>
 
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
