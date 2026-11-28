@@ -1,0 +1,106 @@
+# IntelliSupport AI – project context
+
+AI-powered support portal for delivery drivers. Drivers register and log in, see a dashboard, chat with an AI support assistant (Claude), raise and track support tickets, and view their profile. Built as a portfolio / interview project that may grow into a startup product.
+
+## How to work with the owner
+
+- The owner is learning and **writes the code themselves**. Default to guiding: one small step at a time, with the code to paste, what it does, how to test it and the commit command. Verify when they say "check" (read files, git log/status, call the API, test in the browser).
+- Only edit files when the owner explicitly asks you to. **Never run git add, commit, merge or push for them** unless they explicitly say so.
+- Keep explanations short and include the "why" (useful for interviews).
+- Before running commands, check the terminal is in this repo. An older, unrelated project with its own git repo exists at `Desktop\frontend`. Don't confuse the two.
+
+## Git workflow
+
+- One branch per piece of work: `feature/...`, `fix/...`, `chore/...`, `docs/...`. Branch from `main`, merge back into `main`, push, delete the branch.
+- Conventional commits: `feat(scope): ...`, `fix(scope): ...`, `chore: ...`, `docs: ...`, present tense ("add", not "added").
+- Never commit `.env`, `*.db`, `.venv/`, `node_modules/`, `dist/` (all in `.gitignore`). Check `git status` before every commit.
+
+## Stack
+
+| Layer | Tech |
+|---|---|
+| Frontend | React 19, Vite 8, JavaScript (no TypeScript), React Router 7, Axios, Lucide React, plain CSS with custom properties |
+| Backend | Python 3.14, FastAPI, SQLAlchemy 2 (SQLite), Pydantic 2, PyJWT, python-dotenv |
+| AI | Anthropic Python SDK. Model comes from `CLAUDE_MODEL` in `backend/.env` (currently `claude-haiku-5-5` to keep costs low). |
+
+Platform: Windows, PowerShell, VS Code.
+
+## Running locally
+
+Backend (terminal 1):
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+uvicorn app.main:app --reload --port 8000
+```
+API docs: http://127.0.0.1:8000/docs
+
+Frontend (terminal 2):
+```powershell
+cd frontend
+npm run dev
+```
+App: http://localhost:5173
+
+Checks (from `frontend`): `npm run lint` (must be clean) and `npm run build`.
+
+First-time setup is in `README.md` (venv, `pip install -r requirements.txt`, copy `.env.example` to `.env`, `npm install`).
+
+## Backend layout (`backend/app/`)
+
+- `main.py`: app, lifespan `create_all`, CORS for `localhost:5173` and `127.0.0.1:5173`, a 422 handler returning `{"detail": str, "errors": [{"field", "message"}]}`, and a 500 handler returning `{"detail": "Something went wrong on our side."}`
+- `config.py`: loads `backend/.env` (`JWT_SECRET`, `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`). Token lasts 12 h, or 7 days with remember me.
+- `database.py`: engine, `SessionLocal`, `Base`, `get_db`
+- `models.py`: `Driver`, `Ticket`, `TicketEvent`, `Conversation`, `ChatMessage`. `UTCDateTime` TypeDecorator stores UTC and returns tz-aware datetimes, so JSON ends in `Z`. Computed codes: `driver_code` = `DRV-000001`, `ticket_code` = `TKT-1001`.
+- `schemas.py`: Pydantic request/response models (`RegisterRequest` validates name, phone and password strength; `TicketCategory` and `TicketStatus` are Literals)
+- `security.py`: PBKDF2-SHA256 password hashing, JWT create and decode
+- `deps.py`: `get_current_driver` (Bearer token → driver, else 401)
+- `routers/auth.py`: register (409 on duplicate email), login (same 401 for wrong email or password; 403 if blocked), me
+- `routers/tickets.py`: create, list, get, PATCH status (drivers may only set `open` or `closed`, otherwise 403). Every status change adds a `TicketEvent`. Another driver's ticket returns 404.
+- `routers/chat.py`: `POST /api/chat` sends up to 40 earlier messages plus the new one to Claude. Messages are only saved after Claude replies, so a failed send can be retried. History list and detail endpoints.
+- `routers/drivers.py`: `/api/drivers/me/dashboard` with real counts, recent tickets, a merged activity feed, and `demo_metrics` (deliveries and earnings seeded from the driver id, flagged `is_demo: true`)
+- `services/ai_support.py`: system prompt (short practical answers, never invent payouts/orders/policies, send drivers to a ticket with the right category, safety first), error mapping (503 not configured or bad key, 429 busy, 502 upstream error), and handling for the `refusal` stop reason
+
+### API
+
+| Method | Endpoint | Auth |
+|---|---|---|
+| POST | `/api/auth/register` | no |
+| POST | `/api/auth/login` | no |
+| GET | `/api/auth/me` | yes |
+| GET | `/api/drivers/me/dashboard` | yes |
+| POST | `/api/chat` (`{message, conversation_id?}`) | yes |
+| GET | `/api/chat/history` | yes |
+| GET | `/api/chat/history/{id}` | yes |
+| POST | `/api/tickets` (`{subject, category, description}`) | yes |
+| GET | `/api/tickets` | yes |
+| GET | `/api/tickets/{id}` | yes |
+| PATCH | `/api/tickets/{id}` (`{status}`) | yes |
+| GET | `/api/health` | no |
+
+## Frontend layout (`frontend/src/`)
+
+- `main.jsx`: `BrowserRouter` → `AuthProvider` → `App`
+- `App.jsx`: routes only. `/login` and `/register` are public. `ProtectedRoute` → `AppLayout` → `/dashboard`, `/chat`, `/tickets`, `/profile`. Anything else redirects to `/dashboard`.
+- `services/api.js`: the single Axios instance (base URL from `VITE_API_BASE_URL`, default `http://127.0.0.1:8000`; 60 s timeout). The request interceptor adds the Bearer token. The response interceptor turns errors into `Error` objects with a friendly `.message`, plus `.status` and `.fieldErrors`. On a 401 (except login) it clears the token and fires `window` event `auth:logout`.
+- `services/tokenStorage.js`: remember me → localStorage, otherwise sessionStorage
+- `services/*Service.js`: one function per endpoint. The service layer maps camelCase to snake_case. Pages never call Axios directly.
+- `context/auth-context.js` holds the context object. `context/AuthContext.jsx` holds `AuthProvider` (`driver`, `status` "checking"/"ready", `login`, `register`, `logout`). `hooks/useAuth.js` reads it.
+- `components/`: `AuthLayout`, `Logo`, `PasswordInput`, `ProtectedRoute`, `StatCard`, `StatusBadge`, `layout/` (AppLayout, Sidebar, Topbar), `chat/` (ConversationList, MessageBubble, TypingIndicator, ChatInput), `tickets/` (NewTicketModal, TicketDrawer)
+- `pages/`: Login, Register, Dashboard, Chat, Tickets, Profile (most have their own `.css`)
+- `utils/format.js`: date helpers that always display in IST (`Asia/Kolkata`), currency and number formatting, `CATEGORY_LABELS`, `STATUS_LABELS`
+
+### Frontend conventions
+
+- Design tokens are CSS variables in `index.css`: navy `#102044`, blue `#2563EB`, background `#F6F8FC`, Inter font, radius 8/12/14 px. Shared classes live there too (`.input`, `.btn`, `.btn-primary`, `.alert-error`, `.field-error`, `.spinner`, ...). Note: `.card`, `.state-card` and `.skeleton` are still defined in `DashboardPage.css` but used app-wide; they could move to `index.css`.
+- Every data page handles loading (skeleton), error (message plus Try again) and empty states.
+- Loading data on mount: do the fetch inside `useEffect` and only call setState in `.then/.catch/.finally`, with an `ignore` flag for cleanup. Retry bumps a `reloadKey` state. This keeps the `react-hooks/set-state-in-effect` lint rule happy.
+- Never simulate AI replies in the frontend. All AI text comes from `POST /api/chat`.
+- No placeholder buttons: every control must do something real. Breakpoints: 900 px (sidebar becomes a ☰ drawer) and 520–640 px (phones).
+- Dashboard quick actions navigate to `/chat` with `state.question`. ChatPage sends it once (guarded by a ref) and clears the state.
+
+## Known gaps / ideas for next steps
+
+- `frontend/README.md` is still Vite's template text. `src/App.css` is unused.
+- There's no admin side yet, so tickets never reach `in_progress` or `resolved`.
+- Possible features: streaming AI replies, letting the assistant create a ticket from a chat, real delivery and earnings data, automated tests (pytest, Vitest), deployment, moving the token to an httpOnly cookie.
