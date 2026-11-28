@@ -54,9 +54,18 @@ export default function ChatPage() {
     }
   }, []);
 
+  // First load of the history list. setState only happens in the promise callbacks.
+  // (loadConversations is still used after sending a message and by the Retry link.)
   useEffect(() => {
-    loadConversations();
-  }, [loadConversations]);
+    let ignore = false;
+    fetchConversations()
+      .then((list) => !ignore && setConversations(list))
+      .catch((err) => !ignore && setListError(err.message))
+      .finally(() => !ignore && setListLoading(false));
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   // Keep the newest message in view.
   useEffect(() => {

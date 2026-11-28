@@ -22,21 +22,30 @@ export default function TicketsPage() {
   const [selectedId, setSelectedId] = useState(null);
   const [notice, setNotice] = useState("");
 
-  const load = useCallback(async () => {
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Load when the page opens (and again whenever reloadKey changes).
+  useEffect(() => {
+    let ignore = false;
+    fetchTickets()
+      .then((result) => {
+        if (!ignore) {
+          setTickets(result);
+          setError("");
+        }
+      })
+      .catch((err) => !ignore && setError(err.message))
+      .finally(() => !ignore && setLoading(false));
+    return () => {
+      ignore = true;
+    };
+  }, [reloadKey]);
+
+  function retry() {
     setLoading(true);
     setError("");
-    try {
-      setTickets(await fetchTickets());
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+    setReloadKey((k) => k + 1);
+  }
 
   const counts = useMemo(
     () => Object.fromEntries(FILTERS.map((f) => [f.id, tickets.filter(f.match).length])),
@@ -95,7 +104,7 @@ export default function TicketsPage() {
           <div className="state-card">
             <AlertCircle size={28} color="var(--danger)" />
             <p>{error}</p>
-            <button className="btn btn-primary" onClick={load}>Try again</button>
+            <button className="btn btn-primary" onClick={retry}>Try again</button>
           </div>
         ) : visible.length === 0 ? (
           <div className="state-card">

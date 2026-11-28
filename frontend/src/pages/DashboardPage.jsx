@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   AlertCircle, ArrowRight, Banknote, CircleUserRound, MessageSquareText, PackageCheck,
@@ -32,21 +32,31 @@ export default function DashboardPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async () => {
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Load when the page opens (and again whenever reloadKey changes).
+  // setState only runs in the promise callbacks; `ignore` drops responses after leaving the page.
+  useEffect(() => {
+    let ignore = false;
+    fetchDashboard()
+      .then((result) => {
+        if (!ignore) {
+          setData(result);
+          setError("");
+        }
+      })
+      .catch((err) => !ignore && setError(err.message))
+      .finally(() => !ignore && setLoading(false));
+    return () => {
+      ignore = true;
+    };
+  }, [reloadKey]);
+
+  function retry() {
     setLoading(true);
     setError("");
-    try {
-      setData(await fetchDashboard());
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+    setReloadKey((k) => k + 1);
+  }
 
   const firstName = driver?.full_name?.split(" ")[0] || "there";
 
@@ -58,7 +68,7 @@ export default function DashboardPage() {
         <AlertCircle size={28} color="var(--danger)" />
         <h2>Couldn't load your dashboard</h2>
         <p>{error}</p>
-        <button className="btn btn-primary" onClick={load}>Try again</button>
+        <button className="btn btn-primary" onClick={retry}>Try again</button>
       </div>
     );
   }

@@ -21,7 +21,7 @@ export default function Sidebar({ open, onClose, onLogout }) {
 
       <nav className="sidebar-nav">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
+          <NavLink key={to} to={to} onClick={onClose} className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
             <Icon size={18} />
             {label}
           </NavLink>

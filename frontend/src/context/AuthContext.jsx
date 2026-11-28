@@ -1,8 +1,7 @@
-import { createContext, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchCurrentDriver, loginDriver, registerDriver } from "../services/authService";
 import { clearToken, getToken, saveToken } from "../services/tokenStorage";
-
-export const AuthContext = createContext(null);
+import { AuthContext } from "./auth-context";
 
 export function AuthProvider({ children }) {
   const [driver, setDriver] = useState(null);

@@ -18,11 +18,6 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Close the mobile menu whenever the page changes.
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [location.pathname]);
-
   // Close it with the Escape key too.
   useEffect(() => {
     if (!menuOpen) return;
