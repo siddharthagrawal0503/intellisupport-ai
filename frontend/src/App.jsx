@@ -3,6 +3,7 @@ import AppLayout from "./components/layout/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import DashboardPage from "./pages/DashboardPage";
 
 function ComingSoon({ name }) {
   return <p style={{ color: "var(--text-muted)" }}>{name} page — built in the next step.</p>;
@@ -16,8 +17,9 @@ export default function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
-          <Route path="/dashboard" element={<ComingSoon name="Dashboard" />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/chat" element={<ComingSoon name="AI Support" />} />
+          
           <Route path="/tickets" element={<ComingSoon name="My Tickets" />} />
           <Route path="/profile" element={<ComingSoon name="My Profile" />} />
         </Route>
