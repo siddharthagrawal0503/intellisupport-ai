@@ -1,16 +1,28 @@
+/* Light theme (default). The theme is chosen by data-theme on <html>,
+   set before React loads by the small script in index.html. */
 :root {
+  color-scheme: light;
+
   /* Brand */
   --navy: #102044;
   --navy-700: #1c3366;
-  --blue: #2563eb;
+  --blue: #2563eb; /* buttons and fills (white text on top) */
   --blue-600: #1d4ed8;
   --blue-50: #eff4ff;
+  --blue-100: #dce6fd;
+  --blue-200: #c7d5f8;
+  --link: #2563eb; /* blue used as text */
+  --link-strong: #1d4ed8;
 
   /* Surfaces and text */
   --bg: #f6f8fc;
   --surface: #ffffff;
+  --surface-subtle: #fafbfd;
+  --surface-muted: #eef1f6;
+  --row-hover: #f8faff;
   --border: #e3e7ef;
   --border-strong: #cfd6e3;
+  --border-hover: #b7c1d4;
   --text: #102044;
   --text-muted: #5b6785;
   --text-faint: #8794b5;
@@ -22,6 +34,9 @@
   --warning-bg: #fef3c7;
   --danger: #b91c1c;
   --danger-bg: #fee2e2;
+  --failed-bg: #fca5a5;
+  --failed-text: #7f1d1d;
+  --online: #22c55e;
 
   /* Shape, depth, motion */
   --radius-sm: 8px;
@@ -35,6 +50,45 @@
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Dark theme: only the colors change. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --navy: #0e1a36;
+  --navy-700: #1b2c52;
+  --blue: #2563eb;
+  --blue-600: #1d4ed8;
+  --blue-50: #16264a;
+  --blue-100: #1e3566;
+  --blue-200: #2c4a85;
+  --link: #7aa5ff;
+  --link-strong: #9dbcff;
+
+  --bg: #0b1220;
+  --surface: #131c2e;
+  --surface-subtle: #172136;
+  --surface-muted: #1f2a42;
+  --row-hover: #1a2540;
+  --border: #253150;
+  --border-strong: #34425f;
+  --border-hover: #4a5a7d;
+  --text: #e6ebf5;
+  --text-muted: #a3aec7;
+  --text-faint: #75819d;
+
+  --success: #4ade80;
+  --success-bg: #12301f;
+  --warning: #fbbf24;
+  --warning-bg: #3a2a0c;
+  --danger: #f87171;
+  --danger-bg: #3b1518;
+  --failed-bg: #5c1f24;
+  --failed-text: #fecaca;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 
 *,
@@ -60,7 +114,7 @@ button, input, select, textarea {
 }
 
 a {
-  color: var(--blue);
+  color: var(--link);
   text-decoration: none;
 }
 /* ---------- Form building blocks (used across the app) ---------- */
@@ -90,7 +144,7 @@ a {
 }
 
 .input:hover {
-  border-color: #b7c1d4;
+  border-color: var(--border-hover);
 }
 
 .input:focus {

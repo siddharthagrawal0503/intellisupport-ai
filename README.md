@@ -10,6 +10,7 @@ An AI-powered support portal for delivery drivers. Drivers sign in, see their ac
 - **Support tickets**: raised by the AI assistant from chat (after the driver confirms), shown as a card in the chat; filter by status, view details and a full status history, close and reopen
 - **Driver profile**: driver ID, contact details, account status and registration date
 - **Responsive**: works on desktop, tablet and phone (collapsible sidebar on mobile)
+- **Light and dark mode**: toggle in the top bar; follows the device setting until the driver picks one, and remembers the choice
 
 ## Tech stack
 
@@ -105,6 +106,7 @@ All endpoints except register and login need an `Authorization: Bearer <token>` 
 - **Timestamps** are stored in UTC and shown in IST in the browser.
 - **The AI assistant** is instructed never to invent payouts, order details or policies, to stay within driver issues, to keep replies under 60 words, and to raise a ticket (through a `create_support_ticket` tool) when a person needs to check something. The backend validates the tool input and saves the ticket in the same commit as the chat messages, so a failed reply never leaves a stray ticket. Conversation history is stored so Claude keeps context across messages.
 - **One Axios client** attaches the JWT and turns every error (401, 404, 422, 500, network) into a friendly message; an expired session logs the driver out automatically.
+- **Theming**: every color is a CSS variable in `index.css`, with a second set under `:root[data-theme="dark"]`. Switching theme only changes the `data-theme` attribute on `<html>`, and a small script in `index.html` applies the saved theme before the page paints, so there is no white flash.
 - **Token storage**: browser storage is used for this MVP ("remember me" uses localStorage, otherwise sessionStorage). A production build would move the token to an httpOnly cookie.
 
 ## Possible next steps

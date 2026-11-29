@@ -86,13 +86,14 @@ First-time setup is in `README.md` (venv, `pip install -r requirements.txt`, cop
 - `services/tokenStorage.js`: remember me → localStorage, otherwise sessionStorage
 - `services/*Service.js`: one function per endpoint. The service layer maps camelCase to snake_case. Pages never call Axios directly.
 - `context/auth-context.js` holds the context object. `context/AuthContext.jsx` holds `AuthProvider` (`driver`, `status` "checking"/"ready", `login`, `register`, `logout`). `hooks/useAuth.js` reads it.
+- `hooks/useTheme.js`: light/dark theme (`theme`, `toggleTheme`). Sets `data-theme` on `<html>`, saves the choice in localStorage (`intellisupport_theme`), and follows the system setting until the driver picks one. The toggle is in `Topbar`. An inline script in `index.html` applies the theme before React loads (no flash).
 - `components/`: `AuthLayout`, `Logo`, `PasswordInput`, `ProtectedRoute`, `StatCard`, `StatusBadge`, `layout/` (AppLayout, Sidebar, Topbar), `chat/` (ConversationList, MessageBubble, TypingIndicator, ChatInput), `tickets/` (TicketDrawer)
 - `pages/`: Login, Register, Dashboard, Chat, Tickets, Profile (most have their own `.css`)
 - `utils/format.js`: date helpers that always display in IST (`Asia/Kolkata`), currency and number formatting, `CATEGORY_LABELS`, `STATUS_LABELS`
 
 ### Frontend conventions
 
-- Design tokens are CSS variables in `index.css`: navy `#102044`, blue `#2563EB`, background `#F6F8FC`, Inter font, radius 8/12/14 px. Shared classes live there too (`.input`, `.btn`, `.btn-primary`, `.alert-error`, `.field-error`, `.spinner`, ...). Note: `.card`, `.state-card` and `.skeleton` are still defined in `DashboardPage.css` but used app-wide; they could move to `index.css`.
+- Design tokens are CSS variables in `index.css`: navy `#102044`, blue `#2563EB`, background `#F6F8FC`, Inter font, radius 8/12/14 px. Dark values live in `:root[data-theme="dark"]`. Never hard-code a light color in a page: use a token (`--surface`, `--surface-muted`, `--surface-subtle`, `--row-hover`, `--blue-100`, `--border-hover`, ...). Use `--blue` for fills with white text and `--link` / `--link-strong` for blue text, so text stays readable in dark mode. Hard-coded light colors are only fine on the navy sidebar and auth panel, which stay dark in both themes. Shared classes live there too (`.input`, `.btn`, `.btn-primary`, `.alert-error`, `.field-error`, `.spinner`, ...). Note: `.card`, `.state-card` and `.skeleton` are still defined in `DashboardPage.css` but used app-wide; they could move to `index.css`.
 - Every data page handles loading (skeleton), error (message plus Try again) and empty states.
 - Loading data on mount: do the fetch inside `useEffect` and only call setState in `.then/.catch/.finally`, with an `ignore` flag for cleanup. Retry bumps a `reloadKey` state. This keeps the `react-hooks/set-state-in-effect` lint rule happy.
 - Never simulate AI replies in the frontend. All AI text comes from `POST /api/chat`.

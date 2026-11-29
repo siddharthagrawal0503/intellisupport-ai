@@ -1,10 +1,10 @@
 import { STATUS_LABELS } from "../utils/format";
 
 const STYLES = {
-  open: { background: "#dbeafe", color: "#1d4ed8" },
+  open: { background: "var(--blue-100)", color: "var(--link-strong)" },
   in_progress: { background: "var(--warning-bg)", color: "var(--warning)" },
   resolved: { background: "var(--success-bg)", color: "var(--success)" },
-  closed: { background: "#eef1f6", color: "var(--text-muted)" },
+  closed: { background: "var(--surface-muted)", color: "var(--text-muted)" },
 };
 
 export default function StatusBadge({ status }) {

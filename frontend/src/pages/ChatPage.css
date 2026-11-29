@@ -35,7 +35,7 @@
 .link-btn {
   border: 0;
   background: none;
-  color: var(--blue);
+  color: var(--link);
   font-weight: 600;
   cursor: pointer;
   padding: 0;
@@ -127,7 +127,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #22c55e;
+  background: var(--online);
 }
 
 .chat-history-btn {
@@ -180,8 +180,8 @@
 }
 
 .msg-avatar.user {
-  background: #dce6fd;
-  color: var(--blue-600);
+  background: var(--blue-100);
+  color: var(--link-strong);
 }
 
 .msg-avatar.lg {
@@ -221,8 +221,8 @@
 }
 
 .from-user .msg-bubble.failed {
-  background: #fca5a5;
-  color: #7f1d1d;
+  background: var(--failed-bg);
+  color: var(--failed-text);
 }
 
 .msg-meta {
@@ -303,9 +303,9 @@
 }
 
 .suggestion {
-  border: 1px solid #c7d5f8;
+  border: 1px solid var(--blue-200);
   background: var(--blue-50);
-  color: var(--blue-600);
+  color: var(--link-strong);
   border-radius: 999px;
   padding: 7px 14px;
   font-size: 13px;
@@ -315,7 +315,7 @@
 }
 
 .suggestion:hover:not(:disabled) {
-  background: #dbe6ff;
+  background: var(--blue-100);
   border-color: var(--blue);
 }
 
@@ -431,6 +431,6 @@
 }
 
 .msg-ticket svg {
-  color: var(--blue);
+  color: var(--link);
   flex-shrink: 0;
 }

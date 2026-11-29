@@ -11,6 +11,19 @@
       rel="stylesheet"
     />
     <title>IntelliSupport AI · Driver Portal</title>
+    <script>
+      // Apply the saved (or system) theme before the page paints, so there is no white flash.
+      (function () {
+        var theme = null;
+        try {
+          theme = localStorage.getItem("intellisupport_theme");
+        } catch (e) {}
+        if (theme !== "dark" && theme !== "light") {
+          theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

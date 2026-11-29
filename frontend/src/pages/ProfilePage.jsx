@@ -59,7 +59,7 @@ export default function ProfilePage() {
           ))}
         </dl>
         <p className="profile-note">
-          Need to change your details? Raise a ticket under the Account category and the support team will update them.
+          Need to change your details? Ask the AI assistant to raise an Account ticket and the support team will update them.
         </p>
       </section>
 

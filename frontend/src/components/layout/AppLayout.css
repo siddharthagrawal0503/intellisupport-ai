@@ -142,8 +142,8 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: #dce6fd;
-  color: var(--blue-600);
+  background: var(--blue-100);
+  color: var(--link-strong);
   font-size: 13px;
   font-weight: 600;
   display: grid;

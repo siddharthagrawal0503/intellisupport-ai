@@ -1,11 +1,15 @@
 import { Link } from "react-router-dom";
-import { Bell, Menu } from "lucide-react";
+import { Bell, Menu, Moon, Sun } from "lucide-react";
+import { useTheme } from "../../hooks/useTheme";
 
 function initials(name = "") {
   return name.split(" ").filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join("");
 }
 
 export default function Topbar({ title, driver, onMenuClick }) {
+  const { theme, toggleTheme } = useTheme();
+  const nextLabel = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+
   return (
     <header className="topbar">
       <div className="topbar-left">
@@ -16,6 +20,9 @@ export default function Topbar({ title, driver, onMenuClick }) {
       </div>
 
       <div className="topbar-right">
+        <button className="icon-btn" onClick={toggleTheme} aria-label={nextLabel} title={nextLabel}>
+          {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
+        </button>
         <Link to="/tickets" className="icon-btn" aria-label="View ticket updates" title="Ticket updates">
           <Bell size={19} />
         </Link>

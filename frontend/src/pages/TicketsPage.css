@@ -53,20 +53,20 @@
 
 .filter-tab.active {
   background: var(--blue-50);
-  color: var(--blue-600);
+  color: var(--link-strong);
 }
 
 .filter-count {
   font-size: 11px;
   padding: 0 6px;
   border-radius: 999px;
-  background: #eef1f6;
+  background: var(--surface-muted);
   color: var(--text-muted);
 }
 
 .filter-tab.active .filter-count {
-  background: #dbe6ff;
-  color: var(--blue-600);
+  background: var(--blue-100);
+  color: var(--link-strong);
 }
 
 .tickets-loading {
@@ -86,7 +86,7 @@
   font-weight: 600;
   color: var(--text-muted);
   padding: 10px 16px;
-  background: #fafbfd;
+  background: var(--surface-subtle);
   border-bottom: 1px solid var(--border);
 }
 
@@ -103,7 +103,7 @@
 
 .tickets-table tbody tr:hover,
 .tickets-table tbody tr:focus {
-  background: #f8faff;
+  background: var(--row-hover);
   outline: none;
 }
 
@@ -113,7 +113,7 @@
 
 .ticket-code {
   font-weight: 600;
-  color: var(--blue-600);
+  color: var(--link-strong);
   white-space: nowrap;
 }
 
@@ -176,7 +176,7 @@
 .drawer-code {
   font-size: 12px;
   font-weight: 600;
-  color: var(--blue-600);
+  color: var(--link-strong);
 }
 
 .drawer-body {
