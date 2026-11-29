@@ -58,8 +58,8 @@ First-time setup is in `README.md` (venv, `pip install -r requirements.txt`, cop
 - `routers/auth.py`: register (409 on duplicate email), login (same 401 for wrong email or password; 403 if blocked), me
 - `routers/tickets.py`: list, get, PATCH status (no create: tickets are only raised by the AI in chat) (drivers may only set `open` or `closed`, otherwise 403). Every status change adds a `TicketEvent`. Another driver's ticket returns 404.
 - `routers/chat.py`: `POST /api/chat` sends up to 40 earlier messages plus the new one to Claude. Messages are only saved after Claude replies, so a failed send can be retried. If Claude calls the `create_support_ticket` tool, the ticket is validated with `TicketCreate`, flushed (not committed) and linked to the assistant message (`ChatMessage.ticket_id`), so it is saved in the same commit as the messages. An open ticket of the same category in the same chat is not duplicated. History list and detail endpoints; messages include `ticket` ({id, ticket_code, subject}) when one was raised.
-- `routers/drivers.py`: `/api/drivers/me/dashboard` with real counts, recent tickets, a merged activity feed, and `demo_metrics` (deliveries and earnings seeded from the driver id, flagged `is_demo: true`)
-- `services/ai_support.py`: system prompt (replies under 60 words, drivers only and a fixed reply for customer-style complaints, never invent payouts/orders/policies, ask before raising a ticket, safety first, reply in the driver's language), the `create_support_ticket` tool (strict schema; also returns `summary` and 1-5 `key_details`, so the AI summary costs no extra API call) with a tool loop of up to 3 rounds and one ticket per reply, error mapping (503 not configured or bad key, 429 busy, 502 upstream error or cut-off reply), and handling for the `refusal` and `max_tokens` stop reasons
+- `routers/drivers.py`: `/api/drivers/me/dashboard` with real counts, recent tickets, a merged activity feed, and `demo_metrics` (deliveries and earnings seeded from the driver id, ₹35-55 per delivery, `currency: "INR"`, flagged `is_demo: true`)
+- `services/ai_support.py`: system prompt (replies under 60 words, drivers only and a fixed reply for customer-style complaints, never invent payouts/orders/policies, ask before raising a ticket, safety first, reply in the driver's language, amounts written in ₹), the `create_support_ticket` tool (strict schema; also returns `summary` and 1-5 `key_details`, so the AI summary costs no extra API call) with a tool loop of up to 3 rounds and one ticket per reply, error mapping (503 not configured or bad key, 429 busy, 502 upstream error or cut-off reply), and handling for the `refusal` and `max_tokens` stop reasons
 - `services/tickets.py`: `build_ticket` (used by the chat router)
 - `backend/scripts/backfill_ticket_summaries.py`: one-off job that asks Claude (structured output via `messages.parse`) for a summary and key details for tickets where `summary` is null. Run from `backend`: `python -m scripts.backfill_ticket_summaries --dry-run`, then without the flag to save. Only touches tickets without a summary, so it is safe to re-run.
 
@@ -90,7 +90,7 @@ First-time setup is in `README.md` (venv, `pip install -r requirements.txt`, cop
 - `hooks/useTheme.js`: light/dark theme (`theme`, `toggleTheme`). Sets `data-theme` on `<html>`, saves the choice in localStorage (`intellisupport_theme`), and follows the system setting until the driver picks one. The toggle is in `Topbar`. An inline script in `index.html` applies the theme before React loads (no flash).
 - `components/`: `AuthLayout`, `Logo`, `PasswordInput`, `ProtectedRoute`, `StatCard`, `StatusBadge`, `layout/` (AppLayout, Sidebar, Topbar), `chat/` (ConversationList, MessageBubble, TypingIndicator, ChatInput), `tickets/` (TicketDrawer)
 - `pages/`: Login, Register, Dashboard, Chat, Tickets, Profile (most have their own `.css`)
-- `utils/format.js`: date helpers that always display in IST (`Asia/Kolkata`), currency and number formatting, `CATEGORY_LABELS`, `STATUS_LABELS`
+- `utils/format.js`: date helpers that always display in IST (`Asia/Kolkata`), currency formatting in Indian rupees (`INR`, `en-IN` grouping, e.g. ₹1,23,456), number formatting, `CATEGORY_LABELS`, `STATUS_LABELS`
 
 ### Frontend conventions
 
@@ -106,6 +106,7 @@ First-time setup is in `README.md` (venv, `pip install -r requirements.txt`, cop
 
 ## Known gaps / ideas for next steps
 
+- **No migrations.** `create_all` only creates missing tables; it never adds columns to an existing table. After adding a column to a model, an existing dev `intellisupport.db` needs `ALTER TABLE ... ADD COLUMN ...` (back the file up first), or delete it to start fresh. This was done by hand for `chat_messages.ticket_id`, `tickets.summary` and `tickets.key_details`. Alembic would fix this properly.
 - `frontend/README.md` is still Vite's template text. `src/App.css` is unused.
 - There's no admin side yet, so tickets never reach `in_progress` or `resolved`.
 - Possible features: streaming AI replies, real delivery and earnings data, automated tests (pytest, Vitest), deployment, moving the token to an httpOnly cookie.
