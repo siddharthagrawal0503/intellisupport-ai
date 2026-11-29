@@ -1,6 +1,6 @@
 # IntelliSupport AI – project context
 
-AI-powered support portal for delivery drivers. Drivers register and log in, see a dashboard, chat with an AI support assistant (Claude), raise and track support tickets, and view their profile. Built as a portfolio / interview project that may grow into a startup product.
+AI-powered support portal for delivery drivers. Drivers register and log in, see a dashboard, chat with an AI support assistant (Claude) that raises support tickets for them, track those tickets, and view their profile. Built as a portfolio / interview project that may grow into a startup product.
 
 ## How to work with the owner
 
@@ -56,10 +56,11 @@ First-time setup is in `README.md` (venv, `pip install -r requirements.txt`, cop
 - `security.py`: PBKDF2-SHA256 password hashing, JWT create and decode
 - `deps.py`: `get_current_driver` (Bearer token → driver, else 401)
 - `routers/auth.py`: register (409 on duplicate email), login (same 401 for wrong email or password; 403 if blocked), me
-- `routers/tickets.py`: create, list, get, PATCH status (drivers may only set `open` or `closed`, otherwise 403). Every status change adds a `TicketEvent`. Another driver's ticket returns 404.
-- `routers/chat.py`: `POST /api/chat` sends up to 40 earlier messages plus the new one to Claude. Messages are only saved after Claude replies, so a failed send can be retried. History list and detail endpoints.
+- `routers/tickets.py`: list, get, PATCH status (no create: tickets are only raised by the AI in chat) (drivers may only set `open` or `closed`, otherwise 403). Every status change adds a `TicketEvent`. Another driver's ticket returns 404.
+- `routers/chat.py`: `POST /api/chat` sends up to 40 earlier messages plus the new one to Claude. Messages are only saved after Claude replies, so a failed send can be retried. If Claude calls the `create_support_ticket` tool, the ticket is validated with `TicketCreate`, flushed (not committed) and linked to the assistant message (`ChatMessage.ticket_id`), so it is saved in the same commit as the messages. An open ticket of the same category in the same chat is not duplicated. History list and detail endpoints; messages include `ticket` ({id, ticket_code, subject}) when one was raised.
 - `routers/drivers.py`: `/api/drivers/me/dashboard` with real counts, recent tickets, a merged activity feed, and `demo_metrics` (deliveries and earnings seeded from the driver id, flagged `is_demo: true`)
-- `services/ai_support.py`: system prompt (short practical answers, never invent payouts/orders/policies, send drivers to a ticket with the right category, safety first), error mapping (503 not configured or bad key, 429 busy, 502 upstream error), and handling for the `refusal` stop reason
+- `services/ai_support.py`: system prompt (replies under 60 words, drivers only and a fixed reply for customer-style complaints, never invent payouts/orders/policies, ask before raising a ticket, safety first, reply in the driver's language), the `create_support_ticket` tool (strict schema) with a tool loop of up to 3 rounds and one ticket per reply, error mapping (503 not configured or bad key, 429 busy, 502 upstream error or cut-off reply), and handling for the `refusal` and `max_tokens` stop reasons
+- `services/tickets.py`: `build_ticket` (used by the chat router)
 
 ### API
 
@@ -72,7 +73,6 @@ First-time setup is in `README.md` (venv, `pip install -r requirements.txt`, cop
 | POST | `/api/chat` (`{message, conversation_id?}`) | yes |
 | GET | `/api/chat/history` | yes |
 | GET | `/api/chat/history/{id}` | yes |
-| POST | `/api/tickets` (`{subject, category, description}`) | yes |
 | GET | `/api/tickets` | yes |
 | GET | `/api/tickets/{id}` | yes |
 | PATCH | `/api/tickets/{id}` (`{status}`) | yes |
@@ -86,7 +86,7 @@ First-time setup is in `README.md` (venv, `pip install -r requirements.txt`, cop
 - `services/tokenStorage.js`: remember me → localStorage, otherwise sessionStorage
 - `services/*Service.js`: one function per endpoint. The service layer maps camelCase to snake_case. Pages never call Axios directly.
 - `context/auth-context.js` holds the context object. `context/AuthContext.jsx` holds `AuthProvider` (`driver`, `status` "checking"/"ready", `login`, `register`, `logout`). `hooks/useAuth.js` reads it.
-- `components/`: `AuthLayout`, `Logo`, `PasswordInput`, `ProtectedRoute`, `StatCard`, `StatusBadge`, `layout/` (AppLayout, Sidebar, Topbar), `chat/` (ConversationList, MessageBubble, TypingIndicator, ChatInput), `tickets/` (NewTicketModal, TicketDrawer)
+- `components/`: `AuthLayout`, `Logo`, `PasswordInput`, `ProtectedRoute`, `StatCard`, `StatusBadge`, `layout/` (AppLayout, Sidebar, Topbar), `chat/` (ConversationList, MessageBubble, TypingIndicator, ChatInput), `tickets/` (TicketDrawer)
 - `pages/`: Login, Register, Dashboard, Chat, Tickets, Profile (most have their own `.css`)
 - `utils/format.js`: date helpers that always display in IST (`Asia/Kolkata`), currency and number formatting, `CATEGORY_LABELS`, `STATUS_LABELS`
 
@@ -98,9 +98,11 @@ First-time setup is in `README.md` (venv, `pip install -r requirements.txt`, cop
 - Never simulate AI replies in the frontend. All AI text comes from `POST /api/chat`.
 - No placeholder buttons: every control must do something real. Breakpoints: 900 px (sidebar becomes a ☰ drawer) and 520–640 px (phones).
 - Dashboard quick actions navigate to `/chat` with `state.question`. ChatPage sends it once (guarded by a ref) and clears the state.
+- ChatPage keeps a `viewRef` counter that goes up whenever the driver switches chat, so a slow reply or history load from an older view is dropped instead of landing in the wrong chat.
+- A ticket card under an AI reply links to `/tickets` with `state.openTicketId`, and TicketsPage opens that ticket's drawer.
 
 ## Known gaps / ideas for next steps
 
 - `frontend/README.md` is still Vite's template text. `src/App.css` is unused.
 - There's no admin side yet, so tickets never reach `in_progress` or `resolved`.
-- Possible features: streaming AI replies, letting the assistant create a ticket from a chat, real delivery and earnings data, automated tests (pytest, Vitest), deployment, moving the token to an httpOnly cookie.
+- Possible features: streaming AI replies, real delivery and earnings data, automated tests (pytest, Vitest), deployment, moving the token to an httpOnly cookie.

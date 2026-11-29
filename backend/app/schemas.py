@@ -108,6 +108,14 @@ class ChatRequest(BaseModel):
         return value
 
 
+class ChatTicketOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    ticket_code: str
+    subject: str
+
+
 class ChatMessageOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -115,6 +123,7 @@ class ChatMessageOut(BaseModel):
     role: str
     content: str
     created_at: datetime
+    ticket: ChatTicketOut | None = None
 
 
 class ChatResponse(BaseModel):
@@ -140,7 +149,7 @@ class DemoMetrics(BaseModel):
     is_demo: bool = True
     deliveries_completed: int
     total_earnings: float
-    currency: str = "USD"
+    currency: str = "INR"
     note: str
 
 

@@ -12,8 +12,9 @@ export function formatTime(value) {
   return new Date(value).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: IST });
 }
 
-export function formatCurrency(amount, currency = "USD") {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
+// Indian rupees with Indian digit grouping, e.g. ₹1,23,456
+export function formatCurrency(amount, currency = "INR") {
+  return new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
 }
 
 export function formatNumber(value) {

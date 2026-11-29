@@ -17,7 +17,7 @@ def demo_metrics(driver: Driver) -> DemoMetrics:
     deliveries = rng.randint(180, 1400)
     return DemoMetrics(
         deliveries_completed=deliveries,
-        total_earnings=round(deliveries * rng.uniform(5.8, 8.4), 2),
+        total_earnings=round(deliveries * rng.uniform(35, 55), 2),  # rupees per delivery
         note="Sample data. Deliveries and earnings are not connected to a delivery system yet.",
     )
 

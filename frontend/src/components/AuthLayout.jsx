@@ -4,7 +4,7 @@ import "./AuthLayout.css";
 
 const highlights = [
   { icon: MessageSquareText, title: "24/7 AI support", text: "Get answers about payments, deliveries and your account in seconds." },
-  { icon: Ticket, title: "Track every issue", text: "Raise support tickets and follow their status in one place." },
+  { icon: Ticket, title: "Track every issue", text: "The assistant raises tickets for you. Follow their status in one place." },
   { icon: ShieldCheck, title: "Secure by design", text: "Your account and data are protected at every step." },
 ];
 

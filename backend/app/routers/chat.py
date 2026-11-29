@@ -1,12 +1,21 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import get_current_driver
 from ..models import ChatMessage, Conversation, Driver, utcnow
-from ..schemas import ChatMessageOut, ChatRequest, ChatResponse, ConversationDetail, ConversationSummary
+from ..schemas import (
+    ChatMessageOut,
+    ChatRequest,
+    ChatResponse,
+    ConversationDetail,
+    ConversationSummary,
+    TicketCreate,
+)
 from ..services.ai_support import AIServiceError, generate_reply
+from ..services.tickets import build_ticket
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
 
@@ -41,17 +50,42 @@ def send_message(
 
     history.append({"role": "user", "content": payload.message})
 
+    new_tickets = []  # filled by create_ticket if Claude raises one
+
+    def create_ticket(tool_input: dict):
+        try:
+            data = TicketCreate(**tool_input)  # same rules as before: lengths and category
+        except ValidationError as exc:
+            err = exc.errors()[0]
+            field = err["loc"][0] if err["loc"] else "input"
+            return f"Not created. Fix '{field}': {err['msg']}", True
+        if conversation is not None:
+            for m in conversation.messages:
+                if m.ticket and m.ticket.status == "open" and m.ticket.category == data.category:
+                    return (
+                        f"Not created: {m.ticket.ticket_code} is already open for this in this chat. "
+                        "Give the driver that code.",
+                        True,
+                    )
+        ticket = build_ticket(driver.id, data)
+        db.add(ticket)
+        db.flush()  # gives the ticket its id and code, but nothing is committed yet
+        new_tickets.append(ticket)
+        return f"Created ticket {ticket.ticket_code}.", False
+
     try:
-        reply = generate_reply(driver.full_name, history)
+        reply = generate_reply(driver.full_name, history, create_ticket)
     except AIServiceError as exc:
+        # Nothing was committed, so a ticket flushed above is rolled back with the session.
         raise HTTPException(exc.status_code, exc.message)
 
     # Only save once Claude has answered, so a failed attempt can simply be retried.
+    # The ticket (if any) is saved in the same commit as the messages.
     if conversation is None:
         conversation = Conversation(driver_id=driver.id, title=make_title(payload.message))
         db.add(conversation)
     user_msg = ChatMessage(role="user", content=payload.message)
-    assistant_msg = ChatMessage(role="assistant", content=reply)
+    assistant_msg = ChatMessage(role="assistant", content=reply, ticket=new_tickets[0] if new_tickets else None)
     conversation.messages.extend([user_msg, assistant_msg])
     conversation.updated_at = utcnow()
     db.commit()

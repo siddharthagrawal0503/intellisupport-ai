@@ -1,13 +1,13 @@
 # IntelliSupport AI
 
-An AI-powered support portal for delivery drivers. Drivers sign in, see their account dashboard, chat with an AI support assistant powered by Claude, and raise and track support tickets.
+An AI-powered support portal for delivery drivers. Drivers sign in, see their account dashboard, chat with an AI support assistant powered by Claude, which raises support tickets for them, and track those tickets.
 
 ## Features
 
 - **Authentication**: registration and login with validation, JWT tokens, "remember me", protected routes
 - **Dashboard**: ticket and conversation stats, quick support actions, recent tickets, account info and an activity timeline (delivery and earnings figures are clearly labelled demo data)
 - **AI Support chat**: Intercom-style chat backed by the Claude API, with conversation history, typing indicator, suggested questions, timestamps and retry on failure
-- **Support tickets**: create tickets by category, filter by status, view details and a full status history, close and reopen
+- **Support tickets**: raised by the AI assistant from chat (after the driver confirms), shown as a card in the chat; filter by status, view details and a full status history, close and reopen
 - **Driver profile**: driver ID, contact details, account status and registration date
 - **Responsive**: works on desktop, tablet and phone (collapsible sidebar on mobile)
 
@@ -91,7 +91,6 @@ Open http://localhost:5173, create an account and sign in.
 | POST | `/api/chat` | Send a message to the AI assistant |
 | GET | `/api/chat/history` | List conversations |
 | GET | `/api/chat/history/{id}` | Messages in a conversation |
-| POST | `/api/tickets` | Create a ticket |
 | GET | `/api/tickets` | List the driver's tickets |
 | GET | `/api/tickets/{id}` | Ticket details and history |
 | PATCH | `/api/tickets/{id}` | Close or reopen a ticket |
@@ -104,7 +103,7 @@ All endpoints except register and login need an `Authorization: Bearer <token>` 
 - **Login errors** are the same for an unknown email and a wrong password, so accounts can't be discovered.
 - **Drivers only see their own data**: every ticket and conversation query is scoped to the driver in the token, and other drivers' records return 404.
 - **Timestamps** are stored in UTC and shown in IST in the browser.
-- **The AI assistant** is instructed never to invent payouts, order details or policies, and to direct drivers to a ticket when a person needs to check something. Conversation history is stored so Claude keeps context across messages.
+- **The AI assistant** is instructed never to invent payouts, order details or policies, to stay within driver issues, to keep replies under 60 words, and to raise a ticket (through a `create_support_ticket` tool) when a person needs to check something. The backend validates the tool input and saves the ticket in the same commit as the chat messages, so a failed reply never leaves a stray ticket. Conversation history is stored so Claude keeps context across messages.
 - **One Axios client** attaches the JWT and turns every error (401, 404, 422, 500, network) into a friendly message; an expired session logs the driver out automatically.
 - **Token storage**: browser storage is used for this MVP ("remember me" uses localStorage, otherwise sessionStorage). A production build would move the token to an httpOnly cookie.
 
@@ -112,6 +111,5 @@ All endpoints except register and login need an `Authorization: Bearer <token>` 
 
 - Admin panel for support staff to move tickets to "In progress" and "Resolved"
 - Streaming AI replies
-- Letting the assistant create a ticket from a chat
 - Real delivery and earnings data in place of the demo metrics
 - Automated tests and deployment

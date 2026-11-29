@@ -41,6 +41,9 @@ export default function ChatPage() {
 
   const bottomRef = useRef(null);
   const autoSent = useRef(false);
+  // Goes up every time the driver switches chat. Slow requests from an
+  // older view check it and drop their result instead of showing it in the wrong chat.
+  const viewRef = useRef(0);
 
   const loadConversations = useCallback(async () => {
     setListLoading(true);
@@ -75,21 +78,23 @@ export default function ChatPage() {
   async function openConversation(id) {
     setHistoryOpen(false);
     if (id === activeId) return;
+    const view = ++viewRef.current;
     setActiveId(id);
     setMessages([]);
     setThreadError("");
     setThreadLoading(true);
     try {
       const detail = await fetchConversation(id);
-      setMessages(detail.messages);
+      if (viewRef.current === view) setMessages(detail.messages);
     } catch (err) {
-      setThreadError(err.message);
+      if (viewRef.current === view) setThreadError(err.message);
     } finally {
-      setThreadLoading(false);
+      if (viewRef.current === view) setThreadLoading(false);
     }
   }
 
   function startNewConversation() {
+    viewRef.current += 1;
     setHistoryOpen(false);
     setActiveId(null);
     setMessages([]);
@@ -111,12 +116,18 @@ export default function ChatPage() {
       setSending(true);
       setThreadError("");
 
+      const view = viewRef.current;
       try {
         const res = await sendChatMessage(content, activeId);
+        if (viewRef.current !== view) {
+          loadConversations(); // driver switched chat: the reply is saved, just refresh the list
+          return;
+        }
         setMessages((prev) => [...prev.filter((m) => m.id !== tempId), res.user_message, res.assistant_message]);
         setActiveId(res.conversation_id);
         loadConversations(); // refresh the history list (new title / order)
       } catch (err) {
+        if (viewRef.current !== view) return;
         setMessages((prev) => prev.map((m) => (m.id === tempId ? { ...m, pending: false, failed: true } : m)));
         setThreadError(err.message);
       } finally {
@@ -193,7 +204,7 @@ export default function ChatPage() {
         </div>
 
         <ChatInput value={input} onChange={setInput} onSend={() => send(input)} disabled={sending} />
-        <p className="chat-disclaimer">AI answers can be wrong. For payouts and account changes, raise a ticket so a person can check.</p>
+        <p className="chat-disclaimer">AI answers can be wrong. For payouts and account changes, ask the assistant to raise a ticket so a person can check.</p>
       </section>
     </div>
   );

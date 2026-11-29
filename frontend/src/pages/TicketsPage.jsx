@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, CheckCircle2, Plus, Ticket } from "lucide-react";
-import NewTicketModal from "../components/tickets/NewTicketModal";
+import { Link, useLocation } from "react-router-dom";
+import { AlertCircle, MessageSquare, Ticket } from "lucide-react";
 import TicketDrawer from "../components/tickets/TicketDrawer";
 import StatusBadge from "../components/StatusBadge";
 import { fetchTickets } from "../services/ticketService";
@@ -18,9 +18,9 @@ export default function TicketsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
-  const [showNew, setShowNew] = useState(false);
-  const [selectedId, setSelectedId] = useState(null);
-  const [notice, setNotice] = useState("");
+  const location = useLocation();
+  // Opened from a ticket card in chat? Show that ticket straight away.
+  const [selectedId, setSelectedId] = useState(location.state?.openTicketId ?? null);
 
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -54,18 +54,10 @@ export default function TicketsPage() {
   const visible = tickets.filter(FILTERS.find((f) => f.id === filter).match);
   const selected = tickets.find((t) => t.id === selectedId);
 
-  function handleCreated(ticket) {
-    setTickets((prev) => [ticket, ...prev]);
-    setShowNew(false);
-    setFilter("all");
-    setNotice(`${ticket.ticket_code} created. Our support team will review it.`);
-  }
-
   function handleUpdated(updated) {
     setTickets((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
   }
 
-  const closeNew = useCallback(() => setShowNew(false), []);
   const closeDrawer = useCallback(() => setSelectedId(null), []);
 
   return (
@@ -73,18 +65,12 @@ export default function TicketsPage() {
       <div className="page-header">
         <div>
           <h2>Support tickets</h2>
-          <p>Raise an issue for the support team and follow its progress.</p>
+          <p>Tickets are raised by the AI assistant when your issue needs a person. Follow them here.</p>
         </div>
-        <button className="btn btn-primary" onClick={() => { setNotice(""); setShowNew(true); }}>
-          <Plus size={18} /> New ticket
-        </button>
+        <Link to="/chat" className="btn btn-primary">
+          <MessageSquare size={18} /> Get help
+        </Link>
       </div>
-
-      {notice && (
-        <div className="alert alert-success" role="status">
-          <CheckCircle2 size={18} /> {notice}
-        </div>
-      )}
 
       <div className="card tickets-card">
         <div className="filter-tabs" role="tablist">
@@ -112,11 +98,11 @@ export default function TicketsPage() {
             <h3>{tickets.length === 0 ? "No tickets yet" : "No tickets here"}</h3>
             <p>
               {tickets.length === 0
-                ? "When something needs a person to look at it, raise a ticket and track it here."
+                ? "Chat with the assistant. If your issue needs a person, it will raise a ticket for you."
                 : "Try another filter."}
             </p>
             {tickets.length === 0 && (
-              <button className="btn btn-primary" onClick={() => setShowNew(true)}><Plus size={18} /> New ticket</button>
+              <Link to="/chat" className="btn btn-primary"><MessageSquare size={18} /> Chat with the assistant</Link>
             )}
           </div>
         ) : (
@@ -146,7 +132,6 @@ export default function TicketsPage() {
         )}
       </div>
 
-      {showNew && <NewTicketModal onClose={closeNew} onCreated={handleCreated} />}
       {selected && <TicketDrawer ticket={selected} onClose={closeDrawer} onUpdated={handleUpdated} />}
     </div>
   );

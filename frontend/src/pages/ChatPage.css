@@ -411,3 +411,26 @@
     max-width: 92%;
   }
 }
+/* Ticket raised by the assistant, shown under its reply */
+.msg-ticket {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.msg-ticket:hover {
+  border-color: var(--blue);
+}
+
+.msg-ticket svg {
+  color: var(--blue);
+  flex-shrink: 0;
+}

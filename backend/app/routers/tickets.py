@@ -5,30 +5,12 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..deps import get_current_driver
 from ..models import Driver, Ticket, TicketEvent, utcnow
-from ..schemas import TicketCreate, TicketOut, TicketStatusUpdate
+from ..schemas import TicketOut, TicketStatusUpdate
 
+# Tickets are created only by the AI assistant in chat (see routers/chat.py).
 router = APIRouter(prefix="/api/tickets", tags=["tickets"])
 
 STATUS_LABELS = {"open": "Open", "in_progress": "In progress", "resolved": "Resolved", "closed": "Closed"}
-
-
-@router.post("", response_model=TicketOut, status_code=status.HTTP_201_CREATED)
-def create_ticket(
-    payload: TicketCreate,
-    driver: Driver = Depends(get_current_driver),
-    db: Session = Depends(get_db),
-):
-    ticket = Ticket(
-        driver_id=driver.id,
-        subject=payload.subject.strip(),
-        category=payload.category,
-        description=payload.description.strip(),
-    )
-    ticket.events.append(TicketEvent(event_type="created", message="Ticket created by driver"))
-    db.add(ticket)
-    db.commit()
-    db.refresh(ticket)
-    return ticket
 
 
 @router.get("", response_model=list[TicketOut])
