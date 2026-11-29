@@ -97,8 +97,23 @@ TICKET_TOOL = {
                 "type": "string",
                 "description": "What happened, with every detail the driver gave (order ID, date, amount, app version).",
             },
+            "summary": {
+                "type": "string",
+                "description": (
+                    "One plain sentence of at most 20 words that tells the driver what this ticket is about, "
+                    "e.g. 'Payout of ₹1,200 for 20 Nov has not reached your bank account.'"
+                ),
+            },
+            "key_details": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": (
+                    "1 to 5 short facts as 'Label: value', only facts the driver gave, "
+                    "e.g. ['Amount: ₹1,200', 'Date: 20 Nov', 'Order ID: not given']."
+                ),
+            },
         },
-        "required": ["category", "subject", "description"],
+        "required": ["category", "subject", "description", "summary", "key_details"],
         "additionalProperties": False,
     },
 }

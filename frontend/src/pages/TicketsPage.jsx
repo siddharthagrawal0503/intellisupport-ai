@@ -13,6 +13,20 @@ const FILTERS = [
   { id: "closed", label: "Closed", match: (t) => t.status === "closed" || t.status === "resolved" },
 ];
 
+// "You have 3 tickets: 1 open · 2 closed" (built from the data, no AI call needed)
+function overviewText(tickets) {
+  const count = (statuses) => tickets.filter((t) => statuses.includes(t.status)).length;
+  const parts = [
+    [count(["open"]), "open"],
+    [count(["in_progress"]), "in progress"],
+    [count(["resolved", "closed"]), "closed"],
+  ]
+    .filter(([n]) => n > 0)
+    .map(([n, label]) => `${n} ${label}`);
+  const total = `${tickets.length} ticket${tickets.length === 1 ? "" : "s"}`;
+  return `You have ${total}: ${parts.join(" · ")}`;
+}
+
 export default function TicketsPage() {
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -72,6 +86,10 @@ export default function TicketsPage() {
         </Link>
       </div>
 
+      {!loading && !error && tickets.length > 0 && (
+        <p className="tickets-overview">{overviewText(tickets)}</p>
+      )}
+
       <div className="card tickets-card">
         <div className="filter-tabs" role="tablist">
           {FILTERS.map((f) => (
@@ -121,7 +139,10 @@ export default function TicketsPage() {
                 <tr key={t.id} onClick={() => setSelectedId(t.id)} tabIndex={0}
                   onKeyDown={(e) => e.key === "Enter" && setSelectedId(t.id)}>
                   <td className="ticket-code">{t.ticket_code}</td>
-                  <td className="ticket-subject-cell">{t.subject}</td>
+                  <td className="ticket-subject-cell">
+                    {t.subject}
+                    {t.summary && <span className="ticket-summary">{t.summary}</span>}
+                  </td>
                   <td className="hide-sm">{CATEGORY_LABELS[t.category]}</td>
                   <td><StatusBadge status={t.status} /></td>
                   <td className="hide-sm muted">{formatDate(t.created_at)}</td>

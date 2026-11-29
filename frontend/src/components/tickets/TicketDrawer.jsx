@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertCircle, X } from "lucide-react";
+import { AlertCircle, Sparkles, X } from "lucide-react";
 import StatusBadge from "../StatusBadge";
 import { updateTicketStatus } from "../../services/ticketService";
 import { CATEGORY_LABELS, formatDateTime } from "../../utils/format";
@@ -40,6 +40,18 @@ export default function TicketDrawer({ ticket, onClose, onUpdated }) {
         </div>
 
         <div className="drawer-body">
+          {ticket.summary && (
+            <section className="ai-summary" aria-label="AI summary">
+              <p className="ai-summary-label"><Sparkles size={14} /> AI summary</p>
+              <p className="ai-summary-text">{ticket.summary}</p>
+              {ticket.key_details?.length > 0 && (
+                <ul className="ai-summary-chips">
+                  {ticket.key_details.map((detail) => <li key={detail}>{detail}</li>)}
+                </ul>
+              )}
+            </section>
+          )}
+
           <dl className="drawer-facts">
             <div><dt>Status</dt><dd><StatusBadge status={ticket.status} /></dd></div>
             <div><dt>Category</dt><dd>{CATEGORY_LABELS[ticket.category]}</dd></div>

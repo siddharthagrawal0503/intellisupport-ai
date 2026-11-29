@@ -67,6 +67,14 @@ class TicketCreate(BaseModel):
     subject: str = Field(min_length=4, max_length=160)
     category: TicketCategory
     description: str = Field(min_length=10, max_length=4000)
+    summary: str = Field(min_length=5, max_length=200)
+    key_details: list[str] = Field(default_factory=list, max_length=6)
+
+    @field_validator("key_details")
+    @classmethod
+    def clean_details(cls, value: list[str]) -> list[str]:
+        # Drop blanks and keep each fact short enough for a chip.
+        return [item.strip()[:80] for item in value if item.strip()]
 
 
 class TicketStatusUpdate(BaseModel):
@@ -90,6 +98,8 @@ class TicketOut(BaseModel):
     subject: str
     category: str
     description: str
+    summary: str | None = None
+    key_details: list[str] | None = None
     status: str
     created_at: datetime
     updated_at: datetime

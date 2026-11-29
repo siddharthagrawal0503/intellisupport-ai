@@ -7,7 +7,7 @@ An AI-powered support portal for delivery drivers. Drivers sign in, see their ac
 - **Authentication**: registration and login with validation, JWT tokens, "remember me", protected routes
 - **Dashboard**: ticket and conversation stats, quick support actions, recent tickets, account info and an activity timeline (delivery and earnings figures are clearly labelled demo data)
 - **AI Support chat**: Intercom-style chat backed by the Claude API, with conversation history, typing indicator, suggested questions, timestamps and retry on failure
-- **Support tickets**: raised by the AI assistant from chat (after the driver confirms), shown as a card in the chat; filter by status, view details and a full status history, close and reopen
+- **Support tickets**: raised by the AI assistant from chat (after the driver confirms), shown as a card in the chat; each ticket has an AI summary and key details (amount, date, order ID) so drivers see what it is about at a glance, plus an overview line ("You have 3 tickets: 1 open · 2 closed"); filter by status, view details and a full status history, close and reopen
 - **Driver profile**: driver ID, contact details, account status and registration date
 - **Responsive**: works on desktop, tablet and phone (collapsible sidebar on mobile)
 - **Light and dark mode**: toggle in the top bar; follows the device setting until the driver picks one, and remembers the choice
@@ -34,7 +34,8 @@ intellisupport-ai/
 │   │   ├── security.py        Password hashing and JWT
 │   │   ├── deps.py            Current-driver dependency
 │   │   ├── routers/           auth, tickets, chat, drivers (dashboard)
-│   │   └── services/          Claude support assistant
+│   │   └── services/          Claude support assistant, ticket builder
+│   ├── scripts/               One-off jobs (backfill AI summaries for old tickets)
 │   ├── requirements.txt
 │   └── .env.example
 └── frontend/

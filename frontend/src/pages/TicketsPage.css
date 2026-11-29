@@ -121,6 +121,66 @@
   font-weight: 500;
 }
 
+/* AI summary under the subject, cut to 2 lines */
+.ticket-summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.tickets-overview {
+  margin-top: -6px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* ---------- AI summary box in the drawer ---------- */
+.ai-summary {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--blue-200);
+  border-radius: var(--radius-sm);
+  background: var(--blue-50);
+}
+
+.ai-summary-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--link-strong);
+}
+
+.ai-summary-text {
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.ai-summary-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-summary-chips li {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
 .muted {
   color: var(--text-muted);
   white-space: nowrap;

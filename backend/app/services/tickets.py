@@ -9,6 +9,8 @@ def build_ticket(driver_id: int, data: TicketCreate) -> Ticket:
         subject=data.subject.strip(),
         category=data.category,
         description=data.description.strip(),
+        summary=data.summary.strip(),
+        key_details=data.key_details,
     )
     ticket.events.append(TicketEvent(event_type="created", message="Ticket raised by the AI assistant from chat"))
     return ticket

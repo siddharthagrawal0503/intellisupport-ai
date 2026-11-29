@@ -51,7 +51,7 @@ First-time setup is in `README.md` (venv, `pip install -r requirements.txt`, cop
 - `main.py`: app, lifespan `create_all`, CORS for `localhost:5173` and `127.0.0.1:5173`, a 422 handler returning `{"detail": str, "errors": [{"field", "message"}]}`, and a 500 handler returning `{"detail": "Something went wrong on our side."}`
 - `config.py`: loads `backend/.env` (`JWT_SECRET`, `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`). Token lasts 12 h, or 7 days with remember me.
 - `database.py`: engine, `SessionLocal`, `Base`, `get_db`
-- `models.py`: `Driver`, `Ticket`, `TicketEvent`, `Conversation`, `ChatMessage`. `UTCDateTime` TypeDecorator stores UTC and returns tz-aware datetimes, so JSON ends in `Z`. Computed codes: `driver_code` = `DRV-000001`, `ticket_code` = `TKT-1001`.
+- `models.py`: `Driver`, `Ticket`, `TicketEvent`, `Conversation`, `ChatMessage`. `UTCDateTime` TypeDecorator stores UTC and returns tz-aware datetimes, so JSON ends in `Z`. Computed codes: `driver_code` = `DRV-000001`, `ticket_code` = `TKT-1001`. `Ticket.summary` (one line) and `Ticket.key_details` (JSON list of "Label: value" strings) are written by the AI when it raises the ticket; tickets created before this have them as null.
 - `schemas.py`: Pydantic request/response models (`RegisterRequest` validates name, phone and password strength; `TicketCategory` and `TicketStatus` are Literals)
 - `security.py`: PBKDF2-SHA256 password hashing, JWT create and decode
 - `deps.py`: `get_current_driver` (Bearer token → driver, else 401)
@@ -59,8 +59,9 @@ First-time setup is in `README.md` (venv, `pip install -r requirements.txt`, cop
 - `routers/tickets.py`: list, get, PATCH status (no create: tickets are only raised by the AI in chat) (drivers may only set `open` or `closed`, otherwise 403). Every status change adds a `TicketEvent`. Another driver's ticket returns 404.
 - `routers/chat.py`: `POST /api/chat` sends up to 40 earlier messages plus the new one to Claude. Messages are only saved after Claude replies, so a failed send can be retried. If Claude calls the `create_support_ticket` tool, the ticket is validated with `TicketCreate`, flushed (not committed) and linked to the assistant message (`ChatMessage.ticket_id`), so it is saved in the same commit as the messages. An open ticket of the same category in the same chat is not duplicated. History list and detail endpoints; messages include `ticket` ({id, ticket_code, subject}) when one was raised.
 - `routers/drivers.py`: `/api/drivers/me/dashboard` with real counts, recent tickets, a merged activity feed, and `demo_metrics` (deliveries and earnings seeded from the driver id, flagged `is_demo: true`)
-- `services/ai_support.py`: system prompt (replies under 60 words, drivers only and a fixed reply for customer-style complaints, never invent payouts/orders/policies, ask before raising a ticket, safety first, reply in the driver's language), the `create_support_ticket` tool (strict schema) with a tool loop of up to 3 rounds and one ticket per reply, error mapping (503 not configured or bad key, 429 busy, 502 upstream error or cut-off reply), and handling for the `refusal` and `max_tokens` stop reasons
+- `services/ai_support.py`: system prompt (replies under 60 words, drivers only and a fixed reply for customer-style complaints, never invent payouts/orders/policies, ask before raising a ticket, safety first, reply in the driver's language), the `create_support_ticket` tool (strict schema; also returns `summary` and 1-5 `key_details`, so the AI summary costs no extra API call) with a tool loop of up to 3 rounds and one ticket per reply, error mapping (503 not configured or bad key, 429 busy, 502 upstream error or cut-off reply), and handling for the `refusal` and `max_tokens` stop reasons
 - `services/tickets.py`: `build_ticket` (used by the chat router)
+- `backend/scripts/backfill_ticket_summaries.py`: one-off job that asks Claude (structured output via `messages.parse`) for a summary and key details for tickets where `summary` is null. Run from `backend`: `python -m scripts.backfill_ticket_summaries --dry-run`, then without the flag to save. Only touches tickets without a summary, so it is safe to re-run.
 
 ### API
 
@@ -101,6 +102,7 @@ First-time setup is in `README.md` (venv, `pip install -r requirements.txt`, cop
 - Dashboard quick actions navigate to `/chat` with `state.question`. ChatPage sends it once (guarded by a ref) and clears the state.
 - ChatPage keeps a `viewRef` counter that goes up whenever the driver switches chat, so a slow reply or history load from an older view is dropped instead of landing in the wrong chat.
 - A ticket card under an AI reply links to `/tickets` with `state.openTicketId`, and TicketsPage opens that ticket's drawer.
+- TicketsPage shows each ticket's AI summary under its subject and an overview line built from the statuses (no AI call). TicketDrawer shows an "AI summary" box with `key_details` as chips. Both are hidden when a ticket has no summary.
 
 ## Known gaps / ideas for next steps
 
