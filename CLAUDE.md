@@ -44,24 +44,34 @@ App: http://localhost:5173
 
 Checks (from `frontend`): `npm run lint` (must be clean) and `npm run build`.
 
+Tests (from `backend`, venv active, once `pip install -r requirements-dev.txt`): `pytest` runs the 41 backend tests with a fake Claude client (free, ~6 s). `pytest -m eval -v` runs the AI evals against the real API (costs a little; skipped by plain `pytest`).
+
 First-time setup is in `README.md` (venv, `pip install -r requirements.txt`, copy `.env.example` to `.env`, `npm install`).
 
 ## Backend layout (`backend/app/`)
 
 - `main.py`: app, lifespan `create_all`, CORS for `localhost:5173` and `127.0.0.1:5173`, a 422 handler returning `{"detail": str, "errors": [{"field", "message"}]}`, and a 500 handler returning `{"detail": "Something went wrong on our side."}`
-- `config.py`: loads `backend/.env` (`JWT_SECRET`, `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `COOKIE_SECURE`, `COOKIE_SAMESITE`). Token lasts 12 h, or 7 days with remember me. Cookie name `intellisupport_session`.
-- `database.py`: engine, `SessionLocal`, `Base`, `get_db`
+- `config.py`: loads `backend/.env` (`JWT_SECRET`, `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `COOKIE_SECURE`, `COOKIE_SAMESITE`, `DATABASE_URL`, `CHAT_DAILY_LIMIT` (0 = no limit), `FRONTEND_ORIGINS` (extra CORS origins)). Token lasts 12 h, or 7 days with remember me. Cookie name `intellisupport_session`.
+- `database.py`: engine (from `DATABASE_URL`), `SessionLocal`, `Base`, `get_db`
 - `models.py`: `Driver`, `Ticket`, `TicketEvent`, `Conversation`, `ChatMessage`. `UTCDateTime` TypeDecorator stores UTC and returns tz-aware datetimes, so JSON ends in `Z`. Computed codes: `driver_code` = `DRV-000001`, `ticket_code` = `TKT-1001`. `Ticket.summary` (one line) and `Ticket.key_details` (JSON list of "Label: value" strings) are written by the AI when it raises the ticket; tickets created before this have them as null.
 - `schemas.py`: Pydantic request/response models (`RegisterRequest` validates name, phone and password strength; `TicketCategory` and `TicketStatus` are Literals)
 - `security.py`: PBKDF2-SHA256 password hashing, JWT create and decode
 - `deps.py`: `get_current_driver` (reads the `intellisupport_session` cookie → driver, else 401). Bearer headers are not accepted.
 - `routers/auth.py`: register (409 on duplicate email), login (same 401 for wrong email or password; 403 if blocked; sets the JWT as an httpOnly, SameSite=Lax cookie, a session cookie unless remember me, then Max-Age 7 days; the body is `{expires_in, driver}` with no token), logout (deletes the cookie, 204), me
 - `routers/tickets.py`: list, get, PATCH status (no create: tickets are only raised by the AI in chat) (drivers may only set `open` or `closed`, otherwise 403). Every status change adds a `TicketEvent`. Another driver's ticket returns 404.
-- `routers/chat.py`: `POST /api/chat` sends up to 40 earlier messages plus the new one to Claude. Messages are only saved after Claude replies, so a failed send can be retried. If Claude calls the `create_support_ticket` tool, the ticket is validated with `TicketCreate`, flushed (not committed) and linked to the assistant message (`ChatMessage.ticket_id`), so it is saved in the same commit as the messages. An open ticket of the same category in the same chat is not duplicated. History list and detail endpoints; messages include `ticket` ({id, ticket_code, subject}) when one was raised.
+- `routers/chat.py`: `POST /api/chat` first checks `CHAT_DAILY_LIMIT` (user messages since midnight UTC; 429 before Claude is called), then sends up to 40 earlier messages plus the new one to Claude. Messages are only saved after Claude replies, so a failed send can be retried. If Claude calls the `create_support_ticket` tool, the ticket is validated with `TicketCreate`, flushed (not committed) and linked to the assistant message (`ChatMessage.ticket_id`), so it is saved in the same commit as the messages. An open ticket of the same category in the same chat is not duplicated. History list and detail endpoints; messages include `ticket` ({id, ticket_code, subject}) when one was raised.
 - `routers/drivers.py`: `/api/drivers/me/dashboard` with real counts, recent tickets, a merged activity feed, and `demo_metrics` (deliveries and earnings seeded from the driver id, ₹35-55 per delivery, `currency: "INR"`, flagged `is_demo: true`)
 - `services/ai_support.py`: system prompt (replies under 60 words, drivers only and a fixed reply for customer-style complaints, never invent payouts/orders/policies, ask before raising a ticket, safety first, reply in the driver's language, amounts written in ₹), the `create_support_ticket` tool (strict schema; also returns `summary` and 1-5 `key_details`, so the AI summary costs no extra API call) with a tool loop of up to 3 rounds and one ticket per reply, error mapping (503 not configured or bad key, 429 busy, 502 upstream error or cut-off reply), and handling for the `refusal` and `max_tokens` stop reasons
 - `services/tickets.py`: `build_ticket` (used by the chat router)
 - `backend/scripts/backfill_ticket_summaries.py`: one-off job that asks Claude (structured output via `messages.parse`) for a summary and key details for tickets where `summary` is null. Run from `backend`: `python -m scripts.backfill_ticket_summaries --dry-run`, then without the flag to save. Only touches tickets without a summary, so it is safe to re-run.
+- `backend/scripts/seed_demo.py`: creates the demo driver (from `DEMO_EMAIL` / `DEMO_PASSWORD`) and two sample tickets if missing. Runs before uvicorn on Render, whose free plan wipes SQLite on restart.
+
+## Tests, evals, CI and deployment
+
+- `backend/tests/`: pytest. `conftest.py` gives each test an in-memory SQLite (`get_db` override), a `claude` fixture (`FakeClaude`: queue `text_reply`, `tool_reply(tool_block(...))`, `stop_reply`, or exceptions from `api_error` / `connection_error`; inspect `claude.calls`), `make_driver` (signed-in TestClient per driver) and fast password hashing. Add a test whenever behaviour changes.
+- `backend/evals/`: `cases.py` (conversations, rules, judge criterion) and `test_ai_evals.py` (runs `generate_reply` with a recording `create_ticket`, then rules plus an LLM judge via `messages.parse`; `EVAL_JUDGE_MODEL` overrides the judge). Marked `eval`; `pytest.ini` deselects it by default. Known finding: the payout-date case can exceed the word limit.
+- `.github/workflows/ci.yml`: frontend lint + build and backend pytest on push/PR (no API calls). `evals.yml`: manual only (`workflow_dispatch`), needs the `ANTHROPIC_API_KEY` repo secret, writes a results table to the run summary.
+- Deployment (all free tier, see `docs/DEPLOY.md`): `render.yaml` (backend, Render free web service) and `frontend/vercel.json` (Vercel Hobby; rewrites `/api/*` to the Render URL so the cookie stays first-party, plus SPA fallback). `VITE_DEMO_EMAIL` / `VITE_DEMO_PASSWORD` show a "Fill in the demo account" button on the login page. The owner wants everything on free tiers.
 
 ### API
 
@@ -108,4 +118,4 @@ First-time setup is in `README.md` (venv, `pip install -r requirements.txt`, cop
 
 - **No migrations.** `create_all` only creates missing tables; it never adds columns to an existing table. After adding a column to a model, an existing dev `intellisupport.db` needs `ALTER TABLE ... ADD COLUMN ...` (back the file up first), or delete it to start fresh. This was done by hand for `chat_messages.ticket_id`, `tickets.summary` and `tickets.key_details`. Alembic would fix this properly.
 - There's no admin side yet, so tickets never reach `in_progress` or `resolved`.
-- Possible features: streaming AI replies, real delivery and earnings data, automated tests (pytest, Vitest), AI evals, CI, deployment (set `COOKIE_SECURE=true`; if frontend and API are on different sites, `COOKIE_SAMESITE=none` plus a CSRF token).
+- Possible features: streaming AI replies, real delivery and earnings data, frontend tests (Vitest), read-only AI tools, help-article search. If the frontend and API ever run on different sites without the Vercel rewrite, use `COOKIE_SAMESITE=none` plus a CSRF token.
