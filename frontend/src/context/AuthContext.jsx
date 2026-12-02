@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { fetchCurrentDriver, loginDriver, registerDriver } from "../services/authService";
-import { clearToken, getToken, saveToken } from "../services/tokenStorage";
+import { fetchCurrentDriver, loginDriver, logoutDriver, registerDriver } from "../services/authService";
 import { AuthContext } from "./auth-context";
 
 export function AuthProvider({ children }) {
   const [driver, setDriver] = useState(null);
-  // "checking" while we verify a saved token on page load, then "ready".
-  const [status, setStatus] = useState(getToken() ? "checking" : "ready");
+  // "checking" while we ask the backend whether the session cookie is still valid, then "ready".
+  const [status, setStatus] = useState("checking");
 
-  // On first load: if a token was saved, ask the backend who it belongs to.
+  // On first load: JavaScript can't see the httpOnly cookie, so ask the backend who is signed in.
   useEffect(() => {
-    if (!getToken()) return;
+    let ignore = false;
     fetchCurrentDriver()
-      .then(setDriver)
-      .catch(() => clearToken())
-      .finally(() => setStatus("ready"));
+      .then((data) => { if (!ignore) setDriver(data); })
+      .catch(() => {}) // 401 = not signed in, which is fine
+      .finally(() => { if (!ignore) setStatus("ready"); });
+    return () => { ignore = true; };
   }, []);
 
   // The API layer fires this when any request gets a 401.
@@ -26,7 +26,6 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (email, password, rememberMe) => {
     const data = await loginDriver({ email, password, rememberMe });
-    saveToken(data.access_token, rememberMe);
     setDriver(data.driver);
     return data.driver;
   }, []);
@@ -34,8 +33,9 @@ export function AuthProvider({ children }) {
   const register = useCallback((details) => registerDriver(details), []);
 
   const logout = useCallback(() => {
-    clearToken();
     setDriver(null);
+    // Fire and forget: the UI logs out at once even if this request fails.
+    logoutDriver().catch(() => {});
   }, []);
 
   const value = useMemo(

@@ -4,4 +4,11 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  server: {
+    // Send /api calls to FastAPI. The browser then sees one origin (localhost:5173),
+    // so the httpOnly login cookie is a first-party cookie and is sent automatically.
+    proxy: {
+      '/api': 'http://127.0.0.1:8000',
+    },
+  },
 })

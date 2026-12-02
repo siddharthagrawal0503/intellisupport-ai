@@ -1,19 +1,15 @@
 import axios from "axios";
-import { clearToken, getToken } from "./tokenStorage";
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+// Empty = same origin: in development Vite proxies /api to the backend (see vite.config.js).
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
 const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 60000, // AI replies can take a few seconds
   headers: { "Content-Type": "application/json" },
-});
-
-// Attach the JWT to every request.
-api.interceptors.request.use((config) => {
-  const token = getToken();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
+  // The login token lives in an httpOnly cookie that JavaScript can't read.
+  // This tells the browser to send it, even if the API is on another origin.
+  withCredentials: true,
 });
 
 // Turn every failure into an Error with a friendly .message, plus .status and .fieldErrors.
@@ -41,10 +37,9 @@ api.interceptors.response.use(
       message = serverMessage || "Something went wrong. Please try again.";
     }
 
-    // A 401 on a normal request means the token is no longer valid → log out everywhere.
+    // A 401 on a normal request means the session cookie is missing or expired → log out everywhere.
     const isLoginRequest = error.config?.url?.includes("/api/auth/login");
     if (status === 401 && !isLoginRequest) {
-      clearToken();
       window.dispatchEvent(new Event("auth:logout"));
     }
 

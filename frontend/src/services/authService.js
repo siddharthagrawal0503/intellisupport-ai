@@ -16,7 +16,11 @@ export async function loginDriver({ email, password, rememberMe }) {
     password,
     remember_me: rememberMe,
   });
-  return data; // { access_token, expires_in, driver }
+  return data; // { expires_in, driver }; the token itself arrives as an httpOnly cookie
+}
+
+export async function logoutDriver() {
+  await api.post("/api/auth/logout"); // the server clears the cookie
 }
 
 export async function fetchCurrentDriver() {
