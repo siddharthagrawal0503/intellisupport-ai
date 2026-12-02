@@ -3,6 +3,7 @@ from .routers import auth,tickets,chat,drivers
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from . import models  # noqa: F401  - makes sure the tables are registered
+from .config import FRONTEND_ORIGINS
 from .database import Base, engine
 
 import logging
@@ -24,7 +25,7 @@ app.include_router(chat.router)
 app.include_router(drivers.router)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", *FRONTEND_ORIGINS],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

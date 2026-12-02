@@ -1,8 +1,11 @@
+from datetime import datetime, time, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ..config import CHAT_DAILY_LIMIT
 from ..database import get_db
 from ..deps import get_current_driver
 from ..models import ChatMessage, Conversation, Driver, utcnow
@@ -34,12 +37,32 @@ def get_owned_conversation(db: Session, driver: Driver, conversation_id: int) ->
     return conversation
 
 
+def messages_sent_today(db: Session, driver: Driver) -> int:
+    start_of_day = datetime.combine(datetime.now(timezone.utc).date(), time.min, tzinfo=timezone.utc)
+    return db.scalar(
+        select(func.count(ChatMessage.id))
+        .join(Conversation)
+        .where(
+            Conversation.driver_id == driver.id,
+            ChatMessage.role == "user",
+            ChatMessage.created_at >= start_of_day,
+        )
+    )
+
+
 @router.post("", response_model=ChatResponse)
 def send_message(
     payload: ChatRequest,
     driver: Driver = Depends(get_current_driver),
     db: Session = Depends(get_db),
 ):
+    # Checked before calling Claude, so a driver over the limit costs nothing.
+    if CHAT_DAILY_LIMIT and messages_sent_today(db, driver) >= CHAT_DAILY_LIMIT:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            f"You've reached today's limit of {CHAT_DAILY_LIMIT} messages to the AI assistant. Please try again tomorrow.",
+        )
+
     conversation = None
     history = []
     if payload.conversation_id is not None:
