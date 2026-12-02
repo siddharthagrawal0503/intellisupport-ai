@@ -7,6 +7,13 @@ import { useAuth } from "../hooks/useAuth";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Public demo account for the live site (set at build time, e.g. on Vercel). Hidden when not set.
+const DEMO = {
+  email: import.meta.env.VITE_DEMO_EMAIL,
+  password: import.meta.env.VITE_DEMO_PASSWORD,
+};
+const HAS_DEMO = Boolean(DEMO.email && DEMO.password);
+
 function validate({ email, password }) {
   const errors = {};
   if (!email.trim()) errors.email = "Enter your email address";
@@ -108,6 +115,21 @@ export default function LoginPage() {
         <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
           {submitting ? <><span className="spinner" /> Signing in…</> : "Sign in"}
         </button>
+
+        {HAS_DEMO && (
+          <button
+            type="button"
+            className="btn btn-secondary btn-block"
+            disabled={submitting}
+            onClick={() => {
+              setForm((f) => ({ ...f, email: DEMO.email, password: DEMO.password }));
+              setErrors({});
+              setApiError("");
+            }}
+          >
+            Fill in the demo account
+          </button>
+        )}
       </form>
 
       <p className="auth-switch">

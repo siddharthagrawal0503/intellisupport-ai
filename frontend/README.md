@@ -24,7 +24,10 @@ Open http://localhost:5173.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `VITE_API_BASE_URL` | empty (same origin) | Set it only when the API is served from another origin, for example in production. |
+| `VITE_API_BASE_URL` | empty (same origin) | Set it only when the API is served from another origin. Not needed on Vercel, where `vercel.json` proxies `/api`. |
+| `VITE_DEMO_EMAIL`, `VITE_DEMO_PASSWORD` | unset | Public demo account. When both are set, the login page shows a "Fill in the demo account" button. |
+
+Deployment (Vercel, free Hobby plan) is described in [docs/DEPLOY.md](../docs/DEPLOY.md).
 
 ## How it is organised
 

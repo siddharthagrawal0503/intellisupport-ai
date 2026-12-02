@@ -1,0 +1,35 @@
+# Render Blueprint for the backend (free plan).
+# Render dashboard → New → Blueprint → pick this repo. See docs/DEPLOY.md.
+#
+# Free plan notes:
+# - The service sleeps after 15 minutes without traffic; the first request then takes ~1 minute.
+# - There is no persistent disk, so the SQLite database is reset on every restart or deploy.
+#   scripts.seed_demo re-creates the demo account each time it starts.
+services:
+  - type: web
+    name: intellisupport-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m scripts.seed_demo && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14.3"
+      - key: ANTHROPIC_API_KEY
+        sync: false          # you type it in the dashboard; never commit it
+      - key: JWT_SECRET
+        generateValue: true  # Render generates a random secret
+      - key: CLAUDE_MODEL
+        value: claude-haiku-5-5
+      - key: COOKIE_SECURE
+        value: "true"        # the site is served over https
+      - key: COOKIE_SAMESITE
+        value: lax           # Vercel proxies /api, so the cookie is first-party
+      - key: CHAT_DAILY_LIMIT
+        value: "20"          # caps Claude API spend per driver per day
+      - key: DEMO_EMAIL
+        value: demo@intellisupport.app
+      - key: DEMO_PASSWORD
+        sync: false          # you choose it in the dashboard (letters and numbers, 8+ characters)
