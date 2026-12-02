@@ -6,7 +6,13 @@ An AI-powered support portal for delivery drivers. Drivers sign in, see their ac
 
 ## Live demo
 
-Coming soon: frontend on Vercel, backend on Render (both free tier). The login page has a **Fill in the demo account** button. How it is deployed: [docs/DEPLOY.md](docs/DEPLOY.md).
+**https://intellisupport-ai.vercel.app**: click **Fill in the demo account** on the login page, then **Sign in**.
+
+- Frontend on Vercel, backend on Render, both on free plans. Every push to `main` runs CI; Render deploys only after CI passes, and Vercel builds a preview for every pull request.
+- The backend sleeps when idle, so the first request can take about a minute.
+- The demo database resets when the server restarts. Each driver can send 20 AI messages a day.
+
+How it is deployed: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ![AI support chat: the assistant collects the details, asks before raising a ticket, then links the ticket it created](docs/screenshots/chat.png)
 
