@@ -1,16 +1,49 @@
-# React + Vite
+# IntelliSupport AI – frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React single-page app for the IntelliSupport AI driver portal. See the [main README](../README.md) for the full project, screenshots and the backend.
 
-Currently, two official plugins are available:
+## Run it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The backend must be running on `http://127.0.0.1:8000` first.
 
-## React Compiler
+```powershell
+npm install
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Open http://localhost:5173.
 
-## Expanding the ESLint configuration
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server with hot reload. `/api` requests are proxied to the backend (see `vite.config.js`). |
+| `npm run lint` | ESLint (must be clean) |
+| `npm run build` | Production build into `dist/` |
+| `npm run preview` | Serve the production build locally |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `VITE_API_BASE_URL` | empty (same origin) | Set it only when the API is served from another origin, for example in production. |
+
+## How it is organised
+
+```
+src/
+├── main.jsx          BrowserRouter → AuthProvider → App
+├── App.jsx           Routes (public: login, register; protected: dashboard, chat, tickets, profile)
+├── services/         api.js (the one Axios client) and one *Service.js per backend area
+├── context/          AuthProvider: who is signed in, login, register, logout
+├── hooks/            useAuth, useTheme (light/dark)
+├── components/       Layout (sidebar, top bar), chat, tickets drawer, shared UI
+├── pages/            One component (and usually one .css file) per page
+└── utils/format.js   Dates in IST, rupee formatting, labels
+```
+
+## Conventions
+
+- **Pages never call Axios directly.** They call a service function, which maps camelCase to the API's snake_case.
+- **Auth uses an httpOnly cookie** set by the backend. The frontend never sees or stores the token; on load it calls `/api/auth/me` to find out who is signed in. Any 401 fires an `auth:logout` event and the app returns to the login page.
+- **Every data page has loading, error (with Try again) and empty states.**
+- **No simulated AI.** Every assistant message comes from `POST /api/chat`.
+- **Styling is plain CSS with design tokens** (CSS variables in `index.css`). Dark mode redefines the tokens under `:root[data-theme="dark"]`, so pages never hard-code light colors.
