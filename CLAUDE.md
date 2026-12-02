@@ -49,13 +49,13 @@ First-time setup is in `README.md` (venv, `pip install -r requirements.txt`, cop
 ## Backend layout (`backend/app/`)
 
 - `main.py`: app, lifespan `create_all`, CORS for `localhost:5173` and `127.0.0.1:5173`, a 422 handler returning `{"detail": str, "errors": [{"field", "message"}]}`, and a 500 handler returning `{"detail": "Something went wrong on our side."}`
-- `config.py`: loads `backend/.env` (`JWT_SECRET`, `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`). Token lasts 12 h, or 7 days with remember me.
+- `config.py`: loads `backend/.env` (`JWT_SECRET`, `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `COOKIE_SECURE`, `COOKIE_SAMESITE`). Token lasts 12 h, or 7 days with remember me. Cookie name `intellisupport_session`.
 - `database.py`: engine, `SessionLocal`, `Base`, `get_db`
 - `models.py`: `Driver`, `Ticket`, `TicketEvent`, `Conversation`, `ChatMessage`. `UTCDateTime` TypeDecorator stores UTC and returns tz-aware datetimes, so JSON ends in `Z`. Computed codes: `driver_code` = `DRV-000001`, `ticket_code` = `TKT-1001`. `Ticket.summary` (one line) and `Ticket.key_details` (JSON list of "Label: value" strings) are written by the AI when it raises the ticket; tickets created before this have them as null.
 - `schemas.py`: Pydantic request/response models (`RegisterRequest` validates name, phone and password strength; `TicketCategory` and `TicketStatus` are Literals)
 - `security.py`: PBKDF2-SHA256 password hashing, JWT create and decode
-- `deps.py`: `get_current_driver` (Bearer token → driver, else 401)
-- `routers/auth.py`: register (409 on duplicate email), login (same 401 for wrong email or password; 403 if blocked), me
+- `deps.py`: `get_current_driver` (reads the `intellisupport_session` cookie → driver, else 401). Bearer headers are not accepted.
+- `routers/auth.py`: register (409 on duplicate email), login (same 401 for wrong email or password; 403 if blocked; sets the JWT as an httpOnly, SameSite=Lax cookie, a session cookie unless remember me, then Max-Age 7 days; the body is `{expires_in, driver}` with no token), logout (deletes the cookie, 204), me
 - `routers/tickets.py`: list, get, PATCH status (no create: tickets are only raised by the AI in chat) (drivers may only set `open` or `closed`, otherwise 403). Every status change adds a `TicketEvent`. Another driver's ticket returns 404.
 - `routers/chat.py`: `POST /api/chat` sends up to 40 earlier messages plus the new one to Claude. Messages are only saved after Claude replies, so a failed send can be retried. If Claude calls the `create_support_ticket` tool, the ticket is validated with `TicketCreate`, flushed (not committed) and linked to the assistant message (`ChatMessage.ticket_id`), so it is saved in the same commit as the messages. An open ticket of the same category in the same chat is not duplicated. History list and detail endpoints; messages include `ticket` ({id, ticket_code, subject}) when one was raised.
 - `routers/drivers.py`: `/api/drivers/me/dashboard` with real counts, recent tickets, a merged activity feed, and `demo_metrics` (deliveries and earnings seeded from the driver id, ₹35-55 per delivery, `currency: "INR"`, flagged `is_demo: true`)
@@ -69,6 +69,7 @@ First-time setup is in `README.md` (venv, `pip install -r requirements.txt`, cop
 |---|---|---|
 | POST | `/api/auth/register` | no |
 | POST | `/api/auth/login` | no |
+| POST | `/api/auth/logout` | no |
 | GET | `/api/auth/me` | yes |
 | GET | `/api/drivers/me/dashboard` | yes |
 | POST | `/api/chat` (`{message, conversation_id?}`) | yes |
@@ -83,10 +84,9 @@ First-time setup is in `README.md` (venv, `pip install -r requirements.txt`, cop
 
 - `main.jsx`: `BrowserRouter` → `AuthProvider` → `App`
 - `App.jsx`: routes only. `/login` and `/register` are public. `ProtectedRoute` → `AppLayout` → `/dashboard`, `/chat`, `/tickets`, `/profile`. Anything else redirects to `/dashboard`.
-- `services/api.js`: the single Axios instance (base URL from `VITE_API_BASE_URL`, default `http://127.0.0.1:8000`; 60 s timeout). The request interceptor adds the Bearer token. The response interceptor turns errors into `Error` objects with a friendly `.message`, plus `.status` and `.fieldErrors`. On a 401 (except login) it clears the token and fires `window` event `auth:logout`.
-- `services/tokenStorage.js`: remember me → localStorage, otherwise sessionStorage
+- `services/api.js`: the single Axios instance (base URL from `VITE_API_BASE_URL`, default empty = same origin, because `vite.config.js` proxies `/api` to `127.0.0.1:8000` so the cookie is first-party; `withCredentials: true`; 60 s timeout). The frontend never sees the token. The response interceptor turns errors into `Error` objects with a friendly `.message`, plus `.status` and `.fieldErrors`. On a 401 (except login) it fires `window` event `auth:logout`.
 - `services/*Service.js`: one function per endpoint. The service layer maps camelCase to snake_case. Pages never call Axios directly.
-- `context/auth-context.js` holds the context object. `context/AuthContext.jsx` holds `AuthProvider` (`driver`, `status` "checking"/"ready", `login`, `register`, `logout`). `hooks/useAuth.js` reads it.
+- `context/auth-context.js` holds the context object. `context/AuthContext.jsx` holds `AuthProvider` (`driver`, `status` "checking"/"ready", `login`, `register`, `logout`). On load it always calls `/api/auth/me` (it can't see the httpOnly cookie); `logout` clears the driver at once and calls `POST /api/auth/logout`. `hooks/useAuth.js` reads it.
 - `hooks/useTheme.js`: light/dark theme (`theme`, `toggleTheme`). Sets `data-theme` on `<html>`, saves the choice in localStorage (`intellisupport_theme`), and follows the system setting until the driver picks one. The toggle is in `Topbar`. An inline script in `index.html` applies the theme before React loads (no flash).
 - `components/`: `AuthLayout`, `Logo`, `PasswordInput`, `ProtectedRoute`, `StatCard`, `StatusBadge`, `layout/` (AppLayout, Sidebar, Topbar), `chat/` (ConversationList, MessageBubble, TypingIndicator, ChatInput), `tickets/` (TicketDrawer)
 - `pages/`: Login, Register, Dashboard, Chat, Tickets, Profile (most have their own `.css`)
@@ -107,6 +107,5 @@ First-time setup is in `README.md` (venv, `pip install -r requirements.txt`, cop
 ## Known gaps / ideas for next steps
 
 - **No migrations.** `create_all` only creates missing tables; it never adds columns to an existing table. After adding a column to a model, an existing dev `intellisupport.db` needs `ALTER TABLE ... ADD COLUMN ...` (back the file up first), or delete it to start fresh. This was done by hand for `chat_messages.ticket_id`, `tickets.summary` and `tickets.key_details`. Alembic would fix this properly.
-- `frontend/README.md` is still Vite's template text. `src/App.css` is unused.
 - There's no admin side yet, so tickets never reach `in_progress` or `resolved`.
-- Possible features: streaming AI replies, real delivery and earnings data, automated tests (pytest, Vitest), deployment, moving the token to an httpOnly cookie.
+- Possible features: streaming AI replies, real delivery and earnings data, automated tests (pytest, Vitest), AI evals, CI, deployment (set `COOKIE_SECURE=true`; if frontend and API are on different sites, `COOKIE_SAMESITE=none` plus a CSRF token).
